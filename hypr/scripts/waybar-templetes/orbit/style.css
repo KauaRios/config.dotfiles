@@ -1,18 +1,275 @@
 @import "colors.css";
-* { font-family: "DejaVu Sans", "Noto Sans Symbols 2", sans-serif; font-size: 12px; min-height: 0; border: none; }
-window#waybar { background: alpha(@panel, 0.96); color: @blue; border: 1px solid alpha(@blue, 0.35); border-radius: 22px; }
-.modules-left, .modules-right { margin: 5px 12px; }
-#workspaces button { background: transparent; color: @muted; padding: 0 12px; margin: 2px; border-radius: 14px; box-shadow: none; text-shadow: none; }
-#workspaces button.active { color: @panel; background: @blue; }
-#workspaces button:hover { color: @blue; background: alpha(@blue, 0.14); }
-#clock { color: @blue; font-size: 20px; font-weight: bold; letter-spacing: 2px; padding: 0 22px; }
-#cpu, #memory, #battery, #wireplumber, #network, #tray, #custom-lock { padding: 0 10px; margin: 2px 0; border-radius: 14px; }
-#cpu, #memory { color: @purple; background: alpha(@purple, 0.08); }
-#custom-lock { background: @blue; color: @panel; padding: 0 14px; }
-#custom-lock:hover { background: @purple; }
-#battery.charging { color: @purple; }
-#battery.warning { color: #e5ba77; }
-#battery.critical, #workspaces button.urgent { background: #783849; color: #ffe0e6; }
-#network.disconnected, #wireplumber.muted { color: @muted; }
-tooltip { background: @panel; color: @blue; border: 1px solid @muted; border-radius: 12px; }
-tooltip label { padding: 8px; }
+
+/* Orbit: dock inferior flutuante em camadas orbitais sobre a paleta dinâmica. */
+@define-color orbit_bg alpha(mix(@panel, @purple, 0.03), 0.94);
+@define-color orbit_surface alpha(mix(@panel, @purple, 0.08), 0.72);
+@define-color orbit_track alpha(@panel, 0.54);
+@define-color orbit_text mix(@purple, #ffffff, 0.54);
+@define-color orbit_subtext mix(@muted, #ffffff, 0.16);
+@define-color orbit_border alpha(@muted, 0.22);
+@define-color orbit_line alpha(@muted, 0.15);
+
+* {
+    font-family: "Noto Sans", "DejaVu Sans", sans-serif;
+    font-size: 12px;
+    font-weight: 500;
+    min-height: 0;
+    padding: 0;
+    margin: 0;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    text-shadow: none;
+}
+
+window#waybar {
+    background: @orbit_bg;
+    color: @orbit_text;
+    border: 1px solid @orbit_border;
+    border-radius: 20px;
+    box-shadow: inset 0 1px 0 alpha(@purple, 0.09);
+}
+
+.modules-left {
+    padding-left: 7px;
+}
+
+.modules-right {
+    padding-right: 7px;
+}
+
+/* Lançador orbital à esquerda */
+#custom-launcher {
+    min-width: 32px;
+    margin: 5px 0;
+    border-radius: 14px;
+    color: @blue;
+    background-color: alpha(@blue, 0.12);
+    background-image: -gtk-recolor(url("assets/orbit-launcher-symbolic.svg"));
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: 16px 16px;
+    transition: background-color 180ms ease, color 180ms ease;
+}
+
+#custom-launcher:hover {
+    color: @panel;
+    background-color: @blue;
+}
+
+/* Trilho recuado de workspaces com cápsula expansiva no ativo */
+#workspaces {
+    background: @orbit_track;
+    border: 1px solid @orbit_line;
+    border-radius: 14px;
+    margin: 5px 0 5px 8px;
+    padding: 2px 3px;
+}
+
+#workspaces button {
+    font-family: "DejaVu Sans Mono", monospace;
+    font-size: 11px;
+    font-weight: 600;
+    min-width: 24px;
+    padding: 0 7px;
+    margin: 0 1px;
+    border-radius: 11px;
+    color: @orbit_text;
+    background: transparent;
+    transition: background-color 180ms ease, color 180ms ease;
+}
+
+#workspaces button.empty {
+    color: alpha(@muted, 0.56);
+}
+
+#workspaces button:hover {
+    color: @blue;
+    background: alpha(@blue, 0.14);
+}
+
+#workspaces button.active {
+    min-width: 32px;
+    color: @panel;
+    background: @blue;
+    font-weight: bold;
+}
+
+#workspaces button.urgent {
+    color: #ffe0e6;
+    background: #783849;
+}
+
+/* Título sutil da janela ativa para equilibrar o eixo esquerdo */
+#window {
+    color: @orbit_subtext;
+    font-size: 11px;
+    padding: 0 12px;
+}
+
+/* Núcleo central: relógio e data em cápsula destacada */
+#orbit-clock {
+    background: @orbit_surface;
+    border: 1px solid alpha(@blue, 0.24);
+    border-radius: 14px;
+    margin: 5px 0;
+    padding: 0 14px;
+    box-shadow: inset 0 1px 0 alpha(@purple, 0.08);
+}
+
+#clock {
+    font-family: "DejaVu Sans Mono", monospace;
+    font-size: 15px;
+    font-weight: bold;
+    letter-spacing: 1px;
+    color: @blue;
+}
+
+#custom-dot {
+    color: alpha(@muted, 0.55);
+    padding: 0 7px;
+}
+
+#clock.date {
+    font-family: "Noto Sans", "DejaVu Sans", sans-serif;
+    font-size: 11px;
+    font-weight: 500;
+    color: @orbit_subtext;
+    letter-spacing: 0;
+}
+
+/* Cápsula de telemetria: CPU, RAM e temperatura */
+#telemetry {
+    background: @orbit_surface;
+    border: 1px solid @orbit_line;
+    border-radius: 14px;
+    margin: 5px 6px 5px 0;
+    padding: 0 4px;
+}
+
+#cpu,
+#memory,
+#temperature {
+    font-family: "DejaVu Sans Mono", monospace;
+    font-size: 11px;
+    color: @orbit_text;
+    padding: 0 8px;
+}
+
+#memory,
+#temperature {
+    border-left: 1px solid @orbit_line;
+    margin: 4px 0;
+}
+
+#temperature {
+    color: @purple;
+}
+
+#temperature.critical {
+    color: #ffe0e6;
+    background: #783849;
+    border-radius: 10px;
+}
+
+/* Cápsula de controles e conectividade */
+#controls {
+    background: @orbit_surface;
+    border: 1px solid @orbit_line;
+    border-radius: 14px;
+    margin: 5px 8px 5px 0;
+    padding: 0 5px;
+}
+
+#wireplumber,
+#network,
+#battery {
+    font-family: "DejaVu Sans Mono", monospace;
+    font-size: 11px;
+    color: @orbit_text;
+    padding: 0 8px 0 25px;
+    margin: 2px 1px;
+    border-radius: 11px;
+    background-repeat: no-repeat;
+    background-position: 6px center;
+    background-size: 14px 14px;
+    transition: background-color 180ms ease, color 180ms ease;
+}
+
+#wireplumber {
+    background-image: -gtk-recolor(url("assets/orbit-speaker-symbolic.svg"));
+}
+
+#wireplumber.muted {
+    color: @muted;
+    background-image: -gtk-recolor(url("assets/orbit-muted-symbolic.svg"));
+}
+
+#network {
+    background-image: -gtk-recolor(url("assets/orbit-wifi-symbolic.svg"));
+}
+
+#network.disconnected {
+    color: @muted;
+    background-image: -gtk-recolor(url("assets/orbit-offline-symbolic.svg"));
+}
+
+#battery {
+    background-image: -gtk-recolor(url("assets/orbit-battery-symbolic.svg"));
+}
+
+#battery.charging,
+#battery.plugged {
+    color: @blue;
+    background-image: -gtk-recolor(url("assets/orbit-charging-symbolic.svg"));
+}
+
+#battery.warning:not(.charging):not(.plugged) {
+    color: #e5ba77;
+}
+
+#battery.critical:not(.charging):not(.plugged) {
+    color: #ffe0e6;
+    background-color: #783849;
+}
+
+#wireplumber:hover,
+#network:hover {
+    color: @blue;
+    background-color: alpha(@blue, 0.12);
+}
+
+#tray {
+    padding: 0 6px 0 8px;
+    margin: 4px 0;
+    border-left: 1px solid @orbit_line;
+}
+
+/* Botão orbital de bloqueio à direita */
+#custom-lock {
+    min-width: 32px;
+    margin: 5px 0;
+    border-radius: 14px;
+    color: @panel;
+    background-color: @blue;
+    background-image: -gtk-recolor(url("assets/orbit-lock-symbolic.svg"));
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: 15px 15px;
+    transition: background-color 180ms ease;
+}
+
+#custom-lock:hover {
+    background-color: @purple;
+}
+
+tooltip {
+    background: @orbit_bg;
+    color: @orbit_text;
+    border: 1px solid alpha(@blue, 0.35);
+    border-radius: 10px;
+}
+
+tooltip label {
+    padding: 8px 10px;
+}

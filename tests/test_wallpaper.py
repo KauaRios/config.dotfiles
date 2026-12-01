@@ -139,3 +139,43 @@ class WallpaperTests(unittest.TestCase):
                 w.apply(image, None)
                 self.assertEqual((w.CONFIG / 'rofi/current-wallpaper').resolve(), image)
                 self.assertEqual(json.loads((w.STATE / 'selection.json').read_text())['image'], str(image))
+
+    def test_apply_colors_updates_kitty_cursor_and_pipeline(self):
+        """A paleta atualiza o cursor e o pipeline de cometa do Kitty com cores saturadas válidas."""
+        import shutil
+        colors = {
+            'surface': '#141318',
+            'on_surface': '#e2e2e9',
+            'primary': '#cebdfe',
+            'secondary': '#cbc3dc',
+            'outline': '#938f99',
+        }
+        with tempfile.TemporaryDirectory() as d:
+            config = Path(d) / 'config'
+            with patch.object(w, 'CONFIG', config):
+                w.apply_colors(colors)
+            kitty_colors = (config / 'kitty/colors.conf').read_text()
+            self.assertIn('cursor #cebdfe', kitty_colors)
+            self.assertIn('cursor_text_color #141318', kitty_colors)
+            self.assertIn('cursor_trail_color #cebdfe', kitty_colors)
+            pipeline = (config / 'kitty/shaders/cursor-trail-wallpaper.pipeline').read_text()
+            self.assertNotIn('@', pipeline)
+            self.assertIn('var float4 CORE_COLOR = float4(', pipeline)
+            self.assertIn('var float4 TRAIL_COLOR = float4(', pipeline)
+            self.assertIn('var float4 GLOW_COLOR = float4(', pipeline)
+            self.assertIn('shaders cursor-comet', pipeline)
+            # Garante que uma cor pastel (#cebdfe) ganha saturação real no rastro (canal mínimo cai bem abaixo de 0.74).
+            _, vivid_rgba, glow_rgba = w.comet_palette('#cebdfe')
+            vivid_channels = [float(x) for x in vivid_rgba.split(', ')[:3]]
+            glow_channels = [float(x) for x in glow_rgba.split(', ')[:3]]
+            self.assertLess(min(vivid_channels), 0.30)
+            self.assertLess(min(glow_channels), 0.15)
+            if shutil.which('kitty'):
+                script = (
+                    'from pathlib import Path\n'
+                    'from kitty.shaders.slang import parse_pipeline_definition\n'
+                    f'lines = Path({str(config / "kitty/shaders/cursor-trail-wallpaper.pipeline")!r}).read_text().splitlines()\n'
+                    'p = parse_pipeline_definition(lines, "cursor-trail-wallpaper")\n'
+                    'assert p["groups"][0]["shaders"] == ("cursor-comet",)\n'
+                )
+                subprocess.run(['kitty', '+runpy', script], check=True, capture_output=True, text=True, timeout=10)

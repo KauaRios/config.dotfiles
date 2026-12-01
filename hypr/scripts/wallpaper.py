@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Escolha explícita de wallpaper e paleta escura; sem troca aleatória."""
 import argparse
+import colorsys
 import fcntl
 import json
 import os
@@ -91,15 +92,52 @@ def update_rofi_wallpaper(image):
     atomic(folder / 'header-image.rasi', 'header { background-image: url(' + path + ', width); }\n')
 
 
+def format_rgba(r, g, b):
+    return f'{r:.4f}, {g:.4f}, {b:.4f}, 1.0'
+
+
+def comet_palette(value):
+    """Deriva núcleo, corpo vibrante e glow saturado a partir da cor do wallpaper."""
+    r, g, b = (int(value[i:i + 2], 16) / 255 for i in (1, 3, 5))
+    h, s, v = colorsys.rgb_to_hsv(r, g, b)
+    if s < 0.04:
+        return (
+            format_rgba(1.0, 1.0, 1.0),
+            format_rgba(0.85, 0.85, 0.90),
+            format_rgba(0.65, 0.65, 0.75),
+        )
+    core = colorsys.hsv_to_rgb(h, min(0.25, s), 1.0)
+    vivid = colorsys.hsv_to_rgb(h, min(1.0, max(s * 2.2, 0.83)), max(v, 0.96))
+    glow = colorsys.hsv_to_rgb(h, min(1.0, max(s * 2.6, 0.92)), 0.85)
+    return format_rgba(*core), format_rgba(*vivid), format_rgba(*glow)
+
+
 def apply_colors(colors):
     """Preenche os templates com a paleta e grava nas configurações ativas."""
     template_dir = Path(__file__).resolve().parent / 'theme-templates'
-    for source, dest in [('waybar.css', 'waybar/colors.css'), ('rofi.rasi', 'rofi/colors.rasi'), ('mako.conf', 'mako/config'), ('hypr.lua', 'hypr/lua/colors.lua'), ('fastfetch.jsonc', 'fastfetch/config.jsonc')]:
+    targets = [
+        ('waybar.css', 'waybar/colors.css'),
+        ('rofi.rasi', 'rofi/colors.rasi'),
+        ('mako.conf', 'mako/config'),
+        ('hypr.lua', 'hypr/lua/colors.lua'),
+        ('fastfetch.jsonc', 'fastfetch/config.jsonc'),
+        ('kitty-colors.conf', 'kitty/colors.conf'),
+        ('kitty-cursor-trail.pipeline', 'kitty/shaders/cursor-trail-wallpaper.pipeline'),
+    ]
+    for source, dest in targets:
         text = (template_dir / source).read_text()
         for key, value in colors.items():
             text = text.replace('@' + key + '@', value).replace('@' + key + '_rgb@', value[1:])
             ansi = ';'.join(str(int(value[i:i + 2], 16)) for i in (1, 3, 5))
-            text = text.replace('@' + key + '_ansi@', ansi)
+            rgba = ', '.join(f'{int(value[i:i + 2], 16) / 255:.4f}' for i in (1, 3, 5)) + ', 1.0'
+            core_rgba, vivid_rgba, glow_rgba = comet_palette(value)
+            text = (
+                text.replace('@' + key + '_ansi@', ansi)
+                .replace('@' + key + '_rgba@', rgba)
+                .replace('@' + key + '_core_rgba@', core_rgba)
+                .replace('@' + key + '_vivid_rgba@', vivid_rgba)
+                .replace('@' + key + '_glow_rgba@', glow_rgba)
+            )
         atomic(CONFIG / dest, text)
 
 
@@ -124,7 +162,7 @@ def apply(image, colors):
         apply_colors(colors)
     update_rofi_wallpaper(image)
     atomic(STATE / 'selection.json', json.dumps({'image': str(image), 'colors': colors}))
-    for command in [('hyprctl', 'reload'), ('pkill', '-USR2', '-u', str(os.getuid()), '-x', 'waybar'), ('makoctl', 'reload')]:
+    for command in [('hyprctl', 'reload'), ('pkill', '-USR2', '-u', str(os.getuid()), '-x', 'waybar'), ('pkill', '-USR1', '-u', str(os.getuid()), '-x', 'kitty'), ('makoctl', 'reload')]:
         result = sp.run(command, capture_output=True, text=True)
         if result.returncode:
             print('Recarregamento pendente:', ' '.join(command), result.stderr.strip())

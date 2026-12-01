@@ -1,0 +1,8 @@
+startgroup
+    animation_start cursor-trail-move
+    animation_stop cursor-trail-stop
+    var float4 CORE_COLOR = float4(0.8154, 0.7500, 1.0000, 1.0)
+    var float4 TRAIL_COLOR = float4(0.3856, 0.1693, 0.9961, 1.0)
+    var float4 GLOW_COLOR = float4(0.2725, 0.0680, 0.8500, 1.0)
+    shaders cursor-comet
+endgroup

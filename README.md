@@ -41,15 +41,13 @@ O instalador de dependências solicita sudo e a confirmação do gerenciador. In
 
 ### Ferramentas pessoais de desenvolvimento
 
-Algumas dependências são ferramentas que uso no dia a dia, além das necessárias para o visual e funcionamento das dotfiles. O instalador inclui Clang/clangd, Node.js, npm, TypeScript, o LSP `typescript-language-server`, Pyright e `live-server` (servidor local com recarregamento do navegador).
+Algumas dependências são ferramentas que uso no dia a dia, além das necessárias para o visual e funcionamento das dotfiles. No Arch/EndeavourOS, o instalador inclui Clang/clangd, Node.js, npm, TypeScript, o LSP `typescript-language-server` e Pyright diretamente dos repositórios oficiais via `pacman`, sem instalar pacotes globais pelo `npm`.
 
-No Arch, `npm`, `node-gyp`, `nodejs-nopt` (nopt), `semver` e `pyright` vêm do pacman, como neste computador. TypeScript, seu LSP e live-server são instalados pelo npm. No Fedora, Node.js/npm vêm do DNF e Pyright, node-gyp, nopt e semver também são instalados pelo npm; make, GCC C++ e Python atendem à compilação de módulos nativos.
+No Fedora, o instalador instala `clang-tools-extra`, `nodejs`, `npm`, `make` e `gcc-c++` pelo DNF; caso utilize os LSPs TypeScript ou Pyright lá, instale-os separadamente conforme sua preferência.
 
-Os pacotes instalados pelo npm ficam em `~/.local`, sem sudo e sem sobrescrever arquivos de `/usr` gerenciados pela distribuição. Garanta `~/.local/bin` no PATH: no Fish, execute `fish_add_path ~/.local/bin`; no Bash/Zsh, adicione `export PATH="$HOME/.local/bin:$PATH"` ao seu `.bashrc`/`.zshrc` e reabra o terminal. Essa etapa do npm usa as versões publicadas no registro configurado, sem fixar versões.
+O LSP precisa ser habilitado na configuração do editor. Meu Neovim fica em um repositório separado, [config.nvim](https://github.com/KauaRios/config.nvim); o instalador destas dotfiles não copia sua configuração.
 
-O LSP precisa ser habilitado na configuração do editor. Meu Neovim fica em um repositório separado, [config.nvim](https://github.com/KauaRios/config.nvim); o instalador destas dotfiles não copia sua configuração. Para usar o servidor de desenvolvimento, entre na pasta do projeto e execute `live-server`.
-
-O instalador dos links roda SEM sudo. Vincula somente hypr, waybar, rofi, wofi, mako, wallpapers, qt6ct, kitty e fastfetch dentro de `${XDG_CONFIG_HOME:-$HOME/.config}`. Não substitui a .config inteira. Configurações existentes dessas pastas são movidas para `.config/dot-backup.XXXXXXXX`; configurações do KDE permanecem no lugar. Pode executar novamente sem duplicar links. Não mova a pasta DOT depois da instalação.
+O instalador dos links roda SEM sudo. Vincula somente hypr, waybar, rofi, wofi, mako, wallpapers, qt6ct, kitty e fastfetch dentro de `${XDG_CONFIG_HOME:-$HOME/.config}`, além de cada tema em `icons/*` (como o cursor Kitty) dentro de `${XDG_DATA_HOME:-$HOME/.local/share}/icons`. Não substitui a .config inteira. Configurações existentes dessas pastas são movidas para `.config/dot-backup.XXXXXXXX`; configurações do KDE permanecem no lugar. Pode executar novamente sem duplicar links. Não mova a pasta DOT depois da instalação.
 
 Saia da sessão e escolha Hyprland no login. O wallpaper é restaurado pelo script Python no login e exibido com swaybg. Super+W permite escolher uma imagem e gerar cores com Matugen. Consulte [a documentação completa](WALLPAPER.md).
 
@@ -61,7 +59,7 @@ Saia da sessão e escolha Hyprland no login. O wallpaper é restaurado pelo scri
 - `waybar/style.css`: cores e aparência do HUD; `waybar/config`: módulos.
 - `rofi/oni.rasi`: launcher; `mako/config`: notificações; `wofi`: alternativa visual.
 
-Teclado brasileiro; HDMI-A-1 principal a 1920×1080/144 Hz e eDP-1 secundário a 1920×1080/144 Hz, conforme o perfil original. Notebook à esquerda, HDMI à direita; workspace 1 e cursor inicial no HDMI. Outros monitores usam detecção automática. SUPER+Q terminal, SUPER+R launcher, SUPER+E Dolphin, SUPER+C fecha janela, SUPER+I captura região, SUPER+Escape bloqueia, SUPER+1…0 muda workspace e SUPER+Shift+1…0 move janela. SUPER+Shift+Space alterna fullscreen.
+Teclado US internacional (`us`/`intl`); HDMI-A-1 principal a 1920×1080/144 Hz e eDP-1 secundário a 1920×1080/144 Hz, conforme o perfil original. Notebook à esquerda, HDMI à direita; workspace 1 e cursor inicial no HDMI. Outros monitores usam detecção automática. SUPER+Q terminal, SUPER+R launcher, SUPER+E Dolphin, SUPER+C fecha janela, SUPER+I captura região, SUPER+Escape bloqueia, SUPER+1…0 muda workspace e SUPER+Shift+1…0 move janela. SUPER+Shift+Space alterna fullscreen.
 
 ## Restaurar
 

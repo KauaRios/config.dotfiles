@@ -41,6 +41,7 @@ done
 shopt -s nullglob
 for src in "$root/icons"/*/; do
     src=${src%/}
+    [[ -d $src && ! -L $src ]] || continue
     theme=$(basename -- "$src")
     dst=$data/icons/$theme
     if [[ -L $dst && $(readlink -f -- "$dst") = "$src" ]]; then
@@ -49,7 +50,7 @@ for src in "$root/icons"/*/; do
     if [[ $mode = --dry-run ]]; then echo "Link: $dst -> $src (backup se existir)"; continue; fi
     mkdir -p -- "$data/icons"
     if [[ -e $dst || -L $dst ]]; then
-        if [[ -z $backup ]]; then backup=$(mktemp -d "$config/dot-backup.XXXXXXXX"); fi
+        if [[ -z $backup ]]; then mkdir -p -- "$config"; backup=$(mktemp -d "$config/dot-backup.XXXXXXXX"); fi
         mkdir -p -- "$backup/icons"
         mv -- "$dst" "$backup/icons/$theme"
         echo "Backup: $backup/icons/$theme"

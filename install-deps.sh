@@ -7,13 +7,13 @@ fi
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
 source /etc/os-release
 family=" ${ID:-} ${ID_LIKE:-} "
-common=(power-profiles-daemon hyprland waybar rofi kitty dolphin mako swaybg hyprlock grim slurp wl-clipboard brightnessctl playerctl wireplumber xdg-desktop-portal-hyprland xdg-desktop-portal-gtk hyprpolkitagent wofi qt6ct gsettings-desktop-schemas matugen cava fastfetch clang)
-npm_tools=(typescript typescript-language-server live-server)
+common=(power-profiles-daemon hyprland waybar kitty dolphin mako swaybg hyprlock grim slurp wl-clipboard brightnessctl playerctl wireplumber pavucontrol xdg-desktop-portal-hyprland xdg-desktop-portal-gtk hyprpolkitagent wofi qt6ct gsettings-desktop-schemas matugen cava fastfetch clang)
+rofi_pkg=rofi
 run=(sudo)
 case "$family" in
     *" arch "*|*" endeavouros "*|*" manjaro "*|*" garuda "*)
         command -v pacman >/dev/null
-        "${run[@]}" pacman -Syu --needed "${common[@]}" pipewire pipewire-pulse ttf-dejavu lua libnotify procps-ng python git base-devel nodejs npm node-gyp nodejs-nopt semver pyright
+        "${run[@]}" pacman -Syu --needed "${common[@]}" "$rofi_pkg" shader-slang pipewire pipewire-pulse ttf-dejavu lua libnotify procps-ng python git base-devel nodejs npm pyright typescript typescript-language-server
         bash "$root/scripts/install-zen-arch.sh"
         ;;
     *" fedora "*)
@@ -28,10 +28,13 @@ case "$family" in
         "${run[@]}" dnf copr enable nett00n/hyprland
         # Fedora pode fornecer o launcher Wayland em um pacote separado.
         if dnf -q list --available rofi-wayland >/dev/null 2>&1 || rpm -q rofi-wayland >/dev/null 2>&1; then
-            common[3]=rofi-wayland
+            rofi_pkg=rofi-wayland
         fi
-        "${run[@]}" dnf install "${common[@]}" pipewire pipewire-pulseaudio dejavu-sans-mono-fonts lua libnotify procps-ng python3 clang-tools-extra nodejs npm make gcc-c++
-        npm_tools+=(pyright node-gyp nopt semver)
+        "${run[@]}" dnf install "${common[@]}" "$rofi_pkg" pipewire pipewire-pulseaudio dejavu-sans-mono-fonts lua libnotify procps-ng python3 clang-tools-extra nodejs npm make gcc-c++
+        if ! command -v slangc >/dev/null 2>&1; then
+            echo 'Aviso: instale shader-slang (slangc) para usar o shader de cursor do Kitty.'
+        fi
+        echo 'Aviso: no Fedora, instale separadamente os LSPs TypeScript/Pyright caso utilize.'
         ;;
     *) echo "Distribuição não suportada: ${ID:-desconhecida}. Use Fedora ou família Arch." >&2; exit 1 ;;
 esac
@@ -43,9 +46,6 @@ if [[ -z $number || $(printf '%s\n' 0.55.0 "$number" | sort -V | head -n1) != 0.
     echo 'Estas dotfiles exigem Hyprland >= 0.55. Confira a versão do repositório.' >&2
     exit 1
 fi
-# Ferramentas pessoais: prefixo do usuário evita sobrescrever pacotes da distribuição.
-npm install --global --prefix "$HOME/.local" "${npm_tools[@]}"
-echo 'Ferramentas npm instaladas em ~/.local/bin; inclua essa pasta no PATH do seu shell.'
 echo 'Dependências instaladas. Execute ./install.sh sem sudo e escolha Hyprland na tela de login.'
 
 # Fora do Arch, a receita PKGBUILD não se aplica.

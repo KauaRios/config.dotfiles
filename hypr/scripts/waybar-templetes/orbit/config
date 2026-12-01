@@ -1,29 +1,33 @@
 {
+  "name": "orbit",
   "layer": "top",
   "position": "bottom",
   "height": 40,
   "margin-top": 0,
-  "margin-left": 40,
-  "margin-bottom": 14,
-  "margin-right": 40,
-  "spacing": 8,
+  "margin-left": 32,
+  "margin-bottom": 12,
+  "margin-right": 32,
+  "spacing": 0,
   "modules-left": [
-    "hyprland/workspaces"
+    "custom/launcher",
+    "hyprland/workspaces",
+    "hyprland/window"
   ],
   "modules-center": [
-    "clock"
+    "group/orbit-clock"
   ],
   "modules-right": [
-    "wireplumber",
-    "network",
-    "cpu",
-    "memory",
-    "battery",
-    "tray",
+    "group/telemetry",
+    "group/controls",
     "custom/lock"
   ],
+  "custom/launcher": {
+    "format": "​",
+    "on-click": "rofi -show drun",
+    "tooltip-format": "Abrir aplicativos"
+  },
   "hyprland/workspaces": {
-    "all-outputs": true,
+    "all-outputs": false,
     "format": "{name}",
     "on-scroll-up": "hyprctl dispatch 'hl.dsp.focus({ workspace = \"e+1\" })'",
     "on-scroll-down": "hyprctl dispatch 'hl.dsp.focus({ workspace = \"e-1\" })'",
@@ -38,10 +42,41 @@
       ]
     }
   },
+  "hyprland/window": {
+    "format": "{title}",
+    "max-length": 26,
+    "separate-outputs": true,
+    "fallback": "Orbit",
+    "tooltip-format": "{class}: {title}"
+  },
+  "group/orbit-clock": {
+    "orientation": "horizontal",
+    "modules": [
+      "clock",
+      "custom/dot",
+      "clock#date"
+    ]
+  },
   "clock": {
     "format": "{:%H:%M}",
-    "tooltip-format": "<big>{:%Y %B}</big>\n<tt><small>{calendar}</small></tt>",
-    "format-alt": "{:%a, %d %b}"
+    "format-alt": "{:%H:%M:%S}",
+    "tooltip-format": "<big>{:%A, %d de %B}</big>\n<tt><small>{calendar}</small></tt>"
+  },
+  "custom/dot": {
+    "format": "·",
+    "tooltip": false
+  },
+  "clock#date": {
+    "format": "{:%a, %d %b}",
+    "tooltip": false
+  },
+  "group/telemetry": {
+    "orientation": "horizontal",
+    "modules": [
+      "cpu",
+      "memory",
+      "temperature"
+    ]
   },
   "cpu": {
     "interval": 2,
@@ -54,20 +89,34 @@
     "format": "RAM {used:.1f}G",
     "tooltip-format": "Memória: {used:.1f} / {total:.1f} GiB"
   },
+  "temperature": {
+    "hwmon-path-abs": "/sys/devices/pci0000:00/0000:00:18.3/hwmon",
+    "input-filename": "temp1_input",
+    "interval": 5,
+    "critical-threshold": 85,
+    "format": "{temperatureC}°C",
+    "tooltip-format": "CPU Ryzen · Tctl: {temperatureC}°C"
+  },
+  "group/controls": {
+    "orientation": "horizontal",
+    "modules": [
+      "wireplumber",
+      "network",
+      "battery",
+      "tray"
+    ]
+  },
   "wireplumber": {
-    "format": "♪ {volume}%",
-    "format-muted": "♩  —",
-    "format-icons": [
-      "♩",
-      "♪",
-      "♫"
-    ],
-    "tooltip-format": "Volume: {volume}%"
+    "format": "{volume}%",
+    "format-muted": "mute",
+    "on-click": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle",
+    "on-click-right": "pavucontrol",
+    "tooltip-format": "Volume: {volume}%\nClique: mudo · botão direito: controle de volume"
   },
   "network": {
-    "format-wifi": "Wi-Fi {signalStrength}%",
+    "format-wifi": "{signalStrength}%",
     "format-ethernet": "LAN",
-    "format-disconnected": "⊘",
+    "format-disconnected": "off",
     "tooltip-format": "{ifname} via {gwaddr}",
     "tooltip-format-wifi": "{essid} · {signalStrength}%\nClique para configurar o Wi-Fi",
     "max-length": 20,
@@ -79,40 +128,18 @@
       "warning": 30,
       "critical": 15
     },
-    "format": "{capacity}% {icon}",
-    "format-charging": "ϟ  {capacity}%",
-    "format-plugged": "ϟ  {capacity}%",
-    "format-icons": [
-      "▱",
-      "▱",
-      "▰",
-      "▰",
-      "▰"
-    ]
+    "format": "{capacity}%",
+    "format-charging": "{capacity}%",
+    "format-plugged": "{capacity}%",
+    "tooltip-format": "Bateria: {capacity}% · {timeTo}"
   },
   "tray": {
-    "spacing": 8,
+    "spacing": 7,
     "icon-size": 14
   },
   "custom/lock": {
-    "format": "⏻",
+    "format": "​",
     "on-click": "hyprlock",
     "tooltip-format": "Bloquear a sessão"
-  },
-  "power-profiles-daemon": {
-    "format": "{icon}",
-    "format-icons": {
-      "power-saver": "♧",
-      "balanced": "◐",
-      "performance": "ϟ"
-    },
-    "tooltip-format": "Energia: {profile}\nClique para trocar o perfil"
-  },
-  "temperature": {
-    "hwmon-path-abs": "/sys/devices/pci0000:00/0000:00:18.3/hwmon",
-    "input-filename": "temp1_input",
-    "interval": 5,
-    "format": "{temperatureC}°C 🌡",
-    "tooltip-format": "CPU (Tctl): {temperatureC}°C"
   }
 }
