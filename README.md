@@ -192,3 +192,17 @@ Após aceitar, `makepkg --syncdeps --install --needed` usa a mesma cópia mostra
 ### Fastfetch
 
 Execute `fastfetch` para ver a máscara textual Ronin e os blocos SYSTEM, SOFTWARE e HARDWARE. As cores acompanham o wallpaper nas próximas execuções. Veja [configuração e personalização](fastfetch/README.md).
+
+## Práticas pessoais de setup (opcional)
+
+Os ajustes abaixo fazem parte das minhas práticas pessoais de setup e **não são uma regra** nem obrigatórios para usar estas dotfiles.
+
+### DNS customizado via NetworkManager (`nmcli`)
+
+Para ignorar o DNS automático da rede e configurar Cloudflare (`1.1.1.1`) e Quad9 (`9.9.9.9`) em IPv4 e IPv6 na conexão desejada (substitua `"SUA CONEXAO"` pelo nome listado em `nmcli connection show`):
+
+```bash
+nmcli connection modify "SUA CONEXAO" ipv4.ignore-auto-dns yes ipv4.dns "1.1.1.1 9.9.9.9"
+nmcli connection modify "SUA CONEXAO" ipv6.ignore-auto-dns yes ipv6.dns "2606:4700:4700::1111 2620:fe::fe"
+nmcli connection up "SUA CONEXAO"
+```
