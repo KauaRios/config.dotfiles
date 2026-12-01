@@ -136,6 +136,8 @@ class InstallTests(unittest.TestCase):
         for folder in FOLDERS:
             (self.repo / folder).mkdir()
         (self.repo / 'icons/Kitty').mkdir(parents=True)
+        (self.repo / 'starship').mkdir()
+        (self.repo / 'starship/starship.toml').write_text('palette = "wallpaper"\n')
         self.data = self.base / 'home/.local/share'
         self.env = dict(os.environ, HOME=str(self.config.parent),
                         XDG_CONFIG_HOME=str(self.config),
@@ -158,6 +160,8 @@ class InstallTests(unittest.TestCase):
             self.assertEqual((self.config / folder).resolve(), self.repo / folder)
         self.assertTrue((self.data / 'icons/Kitty').is_symlink())
         self.assertEqual((self.data / 'icons/Kitty').resolve(), self.repo / 'icons/Kitty')
+        self.assertTrue((self.config / 'starship.toml').is_symlink())
+        self.assertEqual((self.config / 'starship.toml').resolve(), self.repo / 'starship/starship.toml')
 
     def test_existing_config_backed_up(self):
         (self.config / 'hypr').mkdir()

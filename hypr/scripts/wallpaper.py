@@ -72,6 +72,8 @@ def choose(folder):
 
 
 def atomic(path, text):
+    if path.is_symlink():
+        path = path.resolve()
     path.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.NamedTemporaryFile(mode='w', dir=path.parent, delete=False) as f:
         f.write(text)
@@ -112,6 +114,26 @@ def comet_palette(value):
     return format_rgba(*core), format_rgba(*vivid), format_rgba(*glow)
 
 
+def format_hex(r, g, b):
+    return f'#{round(r * 255):02x}{round(g * 255):02x}{round(b * 255):02x}'
+
+
+def starship_tones(colors):
+    """Deriva tons médios/escuros harmônicos com contraste garantido para o Starship."""
+    def tone(hex_color, sat_scale, sat_min, sat_max, value):
+        r, g, b = (int(hex_color[i:i + 2], 16) / 255 for i in (1, 3, 5))
+        h, s, _ = colorsys.rgb_to_hsv(r, g, b)
+        s = s if s < 0.04 else min(sat_max, max(s * sat_scale, sat_min))
+        return format_hex(*colorsys.hsv_to_rgb(h, s, value))
+
+    return {
+        'starship_dir': tone(colors['primary'], 1.4, 0.36, 0.55, 0.36),
+        'starship_git': tone(colors['secondary'], 1.3, 0.28, 0.45, 0.29),
+        'starship_lang': tone(colors['primary'], 1.1, 0.22, 0.36, 0.21),
+        'starship_env': tone(colors['secondary'], 1.0, 0.16, 0.28, 0.16),
+    }
+
+
 def apply_colors(colors):
     """Preenche os templates com a paleta e grava nas configurações ativas."""
     template_dir = Path(__file__).resolve().parent / 'theme-templates'
@@ -123,7 +145,9 @@ def apply_colors(colors):
         ('fastfetch.jsonc', 'fastfetch/config.jsonc'),
         ('kitty-colors.conf', 'kitty/colors.conf'),
         ('kitty-cursor-trail.pipeline', 'kitty/shaders/cursor-trail-wallpaper.pipeline'),
+        ('starship.toml', 'starship.toml'),
     ]
+    extra = starship_tones(colors)
     for source, dest in targets:
         text = (template_dir / source).read_text()
         for key, value in colors.items():
@@ -138,6 +162,8 @@ def apply_colors(colors):
                 .replace('@' + key + '_vivid_rgba@', vivid_rgba)
                 .replace('@' + key + '_glow_rgba@', glow_rgba)
             )
+        for key, value in extra.items():
+            text = text.replace('@' + key + '@', value)
         atomic(CONFIG / dest, text)
 
 

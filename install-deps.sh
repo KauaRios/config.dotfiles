@@ -13,7 +13,7 @@ run=(sudo)
 case "$family" in
     *" arch "*|*" endeavouros "*|*" manjaro "*|*" garuda "*)
         command -v pacman >/dev/null
-        "${run[@]}" pacman -Syu --needed "${common[@]}" "$rofi_pkg" shader-slang pipewire pipewire-pulse ttf-dejavu lua libnotify procps-ng python git base-devel nodejs npm pyright typescript typescript-language-server
+        "${run[@]}" pacman -Syu --needed "${common[@]}" "$rofi_pkg" shader-slang starship pipewire pipewire-pulse ttf-dejavu lua libnotify procps-ng python git base-devel nodejs npm pyright typescript typescript-language-server
         bash "$root/scripts/install-zen-arch.sh"
         ;;
     *" fedora "*)
@@ -33,6 +33,9 @@ case "$family" in
         "${run[@]}" dnf install "${common[@]}" "$rofi_pkg" pipewire pipewire-pulseaudio dejavu-sans-mono-fonts lua libnotify procps-ng python3 clang-tools-extra nodejs npm make gcc-c++
         if ! command -v slangc >/dev/null 2>&1; then
             echo 'Aviso: instale shader-slang (slangc) para usar o shader de cursor do Kitty.'
+        fi
+        if ! command -v starship >/dev/null 2>&1; then
+            echo 'Aviso: instale starship separadamente para usar o prompt dinâmico (https://starship.rs).'
         fi
         echo 'Aviso: no Fedora, instale separadamente os LSPs TypeScript/Pyright caso utilize.'
         ;;

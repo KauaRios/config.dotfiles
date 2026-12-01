@@ -22,6 +22,7 @@ mode=${1:-}
 folders=(hypr waybar rofi wofi mako wallpapers qt6ct kitty fastfetch)
 for name in "${folders[@]}"; do [[ -d $root/$name ]] || exit 1; done
 [[ -d $root/icons ]] || exit 1
+[[ -f $root/starship/starship.toml ]] || exit 1
 backup=
 for name in "${folders[@]}"; do
     src=$root/$name; dst=$config/$name
@@ -58,3 +59,18 @@ for src in "$root/icons"/*/; do
     ln -s -- "$src" "$dst"
     echo "Instalado: icons/$theme"
 done
+src=$root/starship/starship.toml; dst=$config/starship.toml
+if [[ -L $dst && $(readlink -f -- "$dst") = "$src" ]]; then
+    echo 'Já instalado: starship.toml'
+elif [[ $mode = --dry-run ]]; then
+    echo "Link: $dst -> $src (backup se existir)"
+else
+    mkdir -p -- "$config"
+    if [[ -e $dst || -L $dst ]]; then
+        if [[ -z $backup ]]; then backup=$(mktemp -d "$config/dot-backup.XXXXXXXX"); fi
+        mv -- "$dst" "$backup/starship.toml"
+        echo "Backup: $backup/starship.toml"
+    fi
+    ln -s -- "$src" "$dst"
+    echo 'Instalado: starship.toml'
+fi

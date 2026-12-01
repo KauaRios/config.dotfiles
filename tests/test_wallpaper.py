@@ -179,3 +179,46 @@ class WallpaperTests(unittest.TestCase):
                     'assert p["groups"][0]["shaders"] == ("cursor-comet",)\n'
                 )
                 subprocess.run(['kitty', '+runpy', script], check=True, capture_output=True, text=True, timeout=10)
+
+    def test_apply_colors_updates_starship_toml_and_preserves_symlink(self):
+        """A paleta gera starship.toml válido, preserva symlink e passa no Starship real."""
+        import os
+        import re
+        import shutil
+        import tomllib
+        colors = {
+            'surface': '#141318',
+            'on_surface': '#e5e1e9',
+            'primary': '#cebdfe',
+            'secondary': '#cbc3dc',
+            'outline': '#938f99',
+        }
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            config = root / 'config'
+            config.mkdir()
+            target = root / 'repo/starship/starship.toml'
+            target.parent.mkdir(parents=True)
+            target.write_text('old\n')
+            link = config / 'starship.toml'
+            link.symlink_to(target)
+            with patch.object(w, 'CONFIG', config):
+                w.apply_colors(colors)
+            self.assertTrue(link.is_symlink())
+            self.assertEqual(link.resolve(), target)
+            content = target.read_text()
+            self.assertNotIn('@starship_', content)
+            self.assertNotIn('@primary@', content)
+            parsed = tomllib.loads(content)
+            self.assertEqual(parsed['palette'], 'wallpaper')
+            palette = parsed['palettes']['wallpaper']
+            self.assertEqual(palette['color_accent'], '#cebdfe')
+            self.assertEqual(palette['color_fg_dark'], '#141318')
+            for name, hex_val in palette.items():
+                self.assertRegex(hex_val, r'^#[0-9a-fA-F]{6}$', name)
+            if shutil.which('starship'):
+                env = dict(os.environ, STARSHIP_CONFIG=str(target))
+                result = subprocess.run(['starship', 'print-config'], env=env,
+                                        capture_output=True, text=True, timeout=10)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertNotIn('[WARN]', result.stderr)
