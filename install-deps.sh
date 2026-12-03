@@ -7,7 +7,7 @@ fi
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
 source /etc/os-release
 family=" ${ID:-} ${ID_LIKE:-} "
-common=(power-profiles-daemon hyprland waybar kitty dolphin mako swaybg hyprlock grim slurp wl-clipboard brightnessctl playerctl wireplumber pavucontrol xdg-desktop-portal-hyprland xdg-desktop-portal-gtk hyprpolkitagent wofi qt6ct gsettings-desktop-schemas matugen cava fastfetch clang)
+common=(power-profiles-daemon hyprland waybar kitty dolphin mako swaybg hyprlock grim slurp wl-clipboard brightnessctl playerctl wireplumber pavucontrol xdg-desktop-portal-hyprland xdg-desktop-portal-gtk hyprpolkitagent wofi qt6ct gsettings-desktop-schemas matugen cava fastfetch clang fish)
 rofi_pkg=rofi
 run=(sudo)
 case "$family" in
@@ -50,6 +50,16 @@ if [[ -z $number || $(printf '%s\n' 0.55.0 "$number" | sort -V | head -n1) != 0.
     exit 1
 fi
 echo 'Dependências instaladas. Execute ./install.sh sem sudo e escolha Hyprland na tela de login.'
+
+# Define o Fish como shell padrão se ainda não estiver configurado.
+if fish_bin=$(command -v fish) && grep -Fxq "$fish_bin" /etc/shells; then
+    current_shell=$(getent passwd "$USER" | cut -d: -f7 || true)
+    if [[ $current_shell != "$fish_bin" ]]; then
+        echo "Definindo Fish ($fish_bin) como shell padrão..."
+        chsh -s "$fish_bin"
+        echo 'Shell padrão atualizado para Fish (passará a valer no próximo login).'
+    fi
+fi
 
 # Fora do Arch, a receita PKGBUILD não se aplica.
 if ! command -v zen-browser >/dev/null; then

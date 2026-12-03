@@ -47,7 +47,7 @@ No Fedora, o instalador instala `clang-tools-extra`, `nodejs`, `npm`, `make` e `
 
 O LSP precisa ser habilitado na configuração do editor. Meu Neovim fica em um repositório separado, [config.nvim](https://github.com/KauaRios/config.nvim); o instalador destas dotfiles não copia sua configuração.
 
-O instalador dos links roda SEM sudo. Vincula somente hypr, waybar, rofi, wofi, mako, wallpapers, qt6ct, kitty, fastfetch e `starship.toml` dentro de `${XDG_CONFIG_HOME:-$HOME/.config}`, além de cada tema em `icons/*` (como o cursor Kitty) dentro de `${XDG_DATA_HOME:-$HOME/.local/share}/icons`. Não substitui a .config inteira. Configurações existentes dessas pastas são movidas para `.config/dot-backup.XXXXXXXX`; configurações do KDE permanecem no lugar. Pode executar novamente sem duplicar links. Não mova a pasta DOT depois da instalação.
+O instalador dos links roda SEM sudo. Vincula somente hypr, waybar, rofi, wofi, mako, wallpapers, qt6ct, kitty, fastfetch, `starship.toml` e `fish/config.fish` dentro de `${XDG_CONFIG_HOME:-$HOME/.config}`, além de cada tema em `icons/*` (como o cursor Kitty) dentro de `${XDG_DATA_HOME:-$HOME/.local/share}/icons`. Não substitui a .config inteira nem apaga variáveis/completions locais do Fish. Configurações existentes dessas pastas são movidas para `.config/dot-backup.XXXXXXXX`; configurações do KDE permanecem no lugar. Pode executar novamente sem duplicar links. Não mova a pasta DOT depois da instalação.
 
 Saia da sessão e escolha Hyprland no login. O wallpaper é restaurado pelo script Python no login e exibido com swaybg. Super+W permite escolher uma imagem e gerar cores com Matugen. Consulte [a documentação completa](WALLPAPER.md).
 

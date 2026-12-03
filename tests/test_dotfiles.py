@@ -89,6 +89,12 @@ mako() { exit 99; }
                 with self.subTest(script=script.relative_to(ROOT)):
                     subprocess.run(['bash', '-n', str(script)], check=True, capture_output=True)
 
+    def test_fish_syntax(self):
+        fish = shutil.which('fish')
+        if not fish:
+            self.skipTest('Instale fish para verificar a sintaxe Fish.')
+        subprocess.run([fish, '-n', str(ROOT / 'fish/config.fish')], check=True, capture_output=True)
+
     def test_waybar_modules_have_configuration(self):
         config = json.loads((ROOT / 'waybar/config').read_text())
         for side in ('left', 'center', 'right'):
@@ -138,6 +144,8 @@ class InstallTests(unittest.TestCase):
         (self.repo / 'icons/Kitty').mkdir(parents=True)
         (self.repo / 'starship').mkdir()
         (self.repo / 'starship/starship.toml').write_text('palette = "wallpaper"\n')
+        (self.repo / 'fish').mkdir()
+        (self.repo / 'fish/config.fish').write_text('fish_add_path "$HOME/.local/bin"\n')
         self.data = self.base / 'home/.local/share'
         self.env = dict(os.environ, HOME=str(self.config.parent),
                         XDG_CONFIG_HOME=str(self.config),
@@ -162,14 +170,22 @@ class InstallTests(unittest.TestCase):
         self.assertEqual((self.data / 'icons/Kitty').resolve(), self.repo / 'icons/Kitty')
         self.assertTrue((self.config / 'starship.toml').is_symlink())
         self.assertEqual((self.config / 'starship.toml').resolve(), self.repo / 'starship/starship.toml')
+        self.assertTrue((self.config / 'fish/config.fish').is_symlink())
+        self.assertEqual((self.config / 'fish/config.fish').resolve(), self.repo / 'fish/config.fish')
+        self.assertFalse((self.config / 'fish').is_symlink())
 
     def test_existing_config_backed_up(self):
         (self.config / 'hypr').mkdir()
         (self.config / 'hypr/old.conf').write_text('keep me')
+        (self.config / 'fish').mkdir()
+        (self.config / 'fish/config.fish').write_text('old fish')
+        (self.config / 'fish/fish_variables').write_text('keep vars')
         self.install()
         backups = list(self.config.glob('dot-backup.*'))
         self.assertEqual(len(backups), 1)
         self.assertEqual((backups[0] / 'hypr/old.conf').read_text(), 'keep me')
+        self.assertEqual((backups[0] / 'fish/config.fish').read_text(), 'old fish')
+        self.assertEqual((self.config / 'fish/fish_variables').read_text(), 'keep vars')
 
     def test_second_install_keeps_same_links_without_backup(self):
         self.install()
