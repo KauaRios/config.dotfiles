@@ -7,13 +7,13 @@ fi
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
 source /etc/os-release
 family=" ${ID:-} ${ID_LIKE:-} "
-common=(power-profiles-daemon hyprland waybar kitty dolphin mako swaybg hyprlock grim slurp wl-clipboard brightnessctl playerctl wireplumber pavucontrol xdg-desktop-portal-hyprland xdg-desktop-portal-gtk hyprpolkitagent wofi qt6ct gsettings-desktop-schemas matugen cava fastfetch clang fish)
+common=(power-profiles-daemon hyprland waybar kitty dolphin mako swaybg hyprlock grim slurp wl-clipboard brightnessctl playerctl wireplumber pavucontrol xdg-desktop-portal-hyprland xdg-desktop-portal-gtk hyprpolkitagent wofi qt6ct gsettings-desktop-schemas matugen cava fastfetch fish)
 rofi_pkg=rofi
 run=(sudo)
 case "$family" in
     *" arch "*|*" endeavouros "*|*" manjaro "*|*" garuda "*)
         command -v pacman >/dev/null
-        "${run[@]}" pacman -Syu --needed "${common[@]}" "$rofi_pkg" shader-slang starship pipewire pipewire-pulse ttf-dejavu lua libnotify procps-ng python git base-devel nodejs npm pyright typescript typescript-language-server
+        "${run[@]}" pacman -Syu --needed "${common[@]}" "$rofi_pkg" shader-slang starship pipewire pipewire-pulse ttf-dejavu noto-fonts noto-fonts-cjk noto-fonts-emoji noto-fonts-extra python-gobject librsvg lua libnotify procps-ng python git base-devel
         bash "$root/scripts/install-zen-arch.sh"
         ;;
     *" fedora "*)
@@ -30,14 +30,13 @@ case "$family" in
         if dnf -q list --available rofi-wayland >/dev/null 2>&1 || rpm -q rofi-wayland >/dev/null 2>&1; then
             rofi_pkg=rofi-wayland
         fi
-        "${run[@]}" dnf install "${common[@]}" "$rofi_pkg" pipewire pipewire-pulseaudio dejavu-sans-mono-fonts lua libnotify procps-ng python3 clang-tools-extra nodejs npm make gcc-c++
+        "${run[@]}" dnf install "${common[@]}" "$rofi_pkg" pipewire pipewire-pulseaudio dejavu-sans-mono-fonts google-noto-sans-fonts google-noto-sans-cjk-fonts google-noto-emoji-color-fonts python3-gobject librsvg2 lua libnotify procps-ng python3
         if ! command -v slangc >/dev/null 2>&1; then
             echo 'Aviso: instale shader-slang (slangc) para usar o shader de cursor do Kitty.'
         fi
         if ! command -v starship >/dev/null 2>&1; then
             echo 'Aviso: instale starship separadamente para usar o prompt dinâmico (https://starship.rs).'
         fi
-        echo 'Aviso: no Fedora, instale separadamente os LSPs TypeScript/Pyright caso utilize.'
         ;;
     *) echo "Distribuição não suportada: ${ID:-desconhecida}. Use Fedora ou família Arch." >&2; exit 1 ;;
 esac

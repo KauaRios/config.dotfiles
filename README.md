@@ -30,20 +30,32 @@ Troque o visual da barra pelo seletor. Os modelos estão em [waybar-templetes](h
 
 ## Instalar
 
+### Somente as dotfiles (essencial)
+
 ```bash
-cd ~/dotfiles
+cd ~/config.dotfiles
 ./install-deps.sh
 ./install.sh --dry-run
 ./install.sh
 ```
 
-O instalador de dependências solicita sudo e a confirmação do gerenciador. Instala o próprio Hyprland, Matugen e Python 3 para o seletor de wallpaper e a geração da paleta. Suporta Fedora tradicional e EndeavourOS, Arch, Manjaro, Garuda e outras distribuições que declarem ID_LIKE=arch com os pacotes disponíveis nos repositórios oficiais. No Fedora habilita o COPR comunitário nett00n/hyprland mediante confirmação do DNF; no Arch/EndeavourOS usa pacman para os pacotes oficiais e revisa o PKGBUILD do AUR para instalar zen-browser-bin. Não troca o gerenciador de login. Fedora Atomic não é suportado automaticamente.
+### Instalar tudo junto (dotfiles + extras do dia a dia + links)
 
-### Ferramentas pessoais de desenvolvimento
+```bash
+cd ~/config.dotfiles
+./install-deps.sh && ./install-extra.sh && ./install.sh
+```
 
-Algumas dependências são ferramentas que uso no dia a dia, além das necessárias para o visual e funcionamento das dotfiles. No Arch/EndeavourOS, o instalador inclui Clang/clangd, Node.js, npm, TypeScript, o LSP `typescript-language-server` e Pyright diretamente dos repositórios oficiais via `pacman`, sem instalar pacotes globais pelo `npm`.
+O `install-deps.sh` instala **apenas** as dependências necessárias para o visual e funcionamento das dotfiles (Hyprland, Waybar, Rofi, Kitty + `shader-slang`, Fish, Starship, Matugen, Cava, Fastfetch, Python 3 + PyGObject/`librsvg`, fontes DejaVu e Noto/CJK/Emoji e utilitários Wayland). Solicita sudo e a confirmação do gerenciador. Suporta Fedora tradicional e EndeavourOS, Arch, Manjaro, Garuda e outras distribuições que declarem ID_LIKE=arch com os pacotes disponíveis nos repositórios oficiais. No Fedora habilita o COPR comunitário nett00n/hyprland mediante confirmação do DNF; no Arch/EndeavourOS usa pacman para os pacotes oficiais e revisa o PKGBUILD do AUR para instalar zen-browser-bin. Não troca o gerenciador de login. Fedora Atomic não é suportado automaticamente.
 
-No Fedora, o instalador instala `clang-tools-extra`, `nodejs`, `npm`, `make` e `gcc-c++` pelo DNF; caso utilize os LSPs TypeScript ou Pyright lá, instale-os separadamente conforme sua preferência.
+### Ferramentas pessoais e apps do dia a dia (`install-extra.sh`)
+
+As ferramentas de desenvolvimento e aplicativos que uso no dia a dia ficam separadas no script opcional `./install-extra.sh`, sem poluir o `install-deps.sh`:
+
+- **Arch / EndeavourOS (`pacman`):**
+  - **Desenvolvimento e terminal:** `clang` (`clangd`), `nodejs`, `npm`, `pyright`, `typescript`, `typescript-language-server`, `neovim`, `tree-sitter-cli`, `tmux`, `github-cli`, `btop`, `tldr`, `duf`, `meld`, `rustup`, `rust-analyzer`, `tk`, `sqlitebrowser` e `jre-openjdk` (todos dos repositórios oficiais, sem pacotes globais pelo `npm`).
+  - **Apps do dia a dia:** `spotify-launcher`, `obsidian`, `bitwarden`, `thunderbird`, `thunderbird-i18n-pt-br`, `chromium` e `clamav`.
+- **Fedora (`dnf`):** equivalentes oficiais (`clang`, `clang-tools-extra`, `nodejs`, `npm`, `make`, `gcc-c++`, `neovim`, `tmux`, `gh`, `btop`, `tldr`, `duf`, `meld`, `rustup`, `rust-analyzer`, `python3-tkinter`, `sqlitebrowser`, `java-latest-openjdk`, `thunderbird`, `chromium`, `clamav`), com aviso para instalar separadamente LSPs TypeScript/Pyright, Bitwarden, Obsidian e Spotify se utilizar.
 
 O LSP precisa ser habilitado na configuração do editor. Meu Neovim fica em um repositório separado, [config.nvim](https://github.com/KauaRios/config.nvim); o instalador destas dotfiles não copia sua configuração.
 
