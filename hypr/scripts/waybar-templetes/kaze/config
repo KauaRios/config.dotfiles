@@ -1,0 +1,147 @@
+{
+  "name": "kaze",
+  "layer": "top",
+  "position": "top",
+  "height": 36,
+  "margin-top": 0,
+  "margin-bottom": 0,
+  "margin-left": 0,
+  "margin-right": 0,
+  "spacing": 0,
+  "modules-left": [
+    "custom/launcher",
+    "hyprland/workspaces"
+  ],
+  "modules-center": [],
+  "modules-right": [
+    "group/telemetry",
+    "group/controls",
+    "hyprland/language",
+    "group/clock-box"
+  ],
+  "custom/launcher": {
+    "format": "​",
+    "on-click": "rofi -show drun",
+    "tooltip-format": "Abrir aplicativos"
+  },
+  "hyprland/workspaces": {
+    "all-outputs": false,
+    "format": "{name}{windows}",
+    "sort-by-number": true,
+    "persistent-workspaces": {
+      "*": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ]
+    },
+    "workspace-taskbar": {
+      "enable": true,
+      "update-active-window": true,
+      "format": "{icon} {title:.16}",
+      "icon-size": 17,
+      "max-icons": 3,
+      "icon-theme": [
+        "breeze-dark",
+        "breeze",
+        "hicolor",
+        "Adwaita"
+      ],
+      "orientation": "horizontal",
+      "ignore-list": []
+    },
+    "on-scroll-up": "hyprctl dispatch 'hl.dsp.focus({ workspace = \"e+1\" })'",
+    "on-scroll-down": "hyprctl dispatch 'hl.dsp.focus({ workspace = \"e-1\" })'"
+  },
+  "group/telemetry": {
+    "orientation": "horizontal",
+    "modules": [
+      "cpu",
+      "temperature",
+      "memory",
+      "battery"
+    ]
+  },
+  "cpu": {
+    "interval": 3,
+    "format": "{usage}%",
+    "tooltip-format": "CPU: {usage}%"
+  },
+  "temperature": {
+    "hwmon-path-abs": "/sys/devices/pci0000:00/0000:00:18.3/hwmon",
+    "input-filename": "temp1_input",
+    "interval": 5,
+    "critical-threshold": 85,
+    "format": "{temperatureC}°C",
+    "tooltip-format": "CPU Ryzen · Tctl: {temperatureC}°C"
+  },
+  "memory": {
+    "interval": 5,
+    "format": "{percentage}%",
+    "tooltip-format": "RAM: {used:.1f} / {total:.1f} GiB ({percentage}%)"
+  },
+  "battery": {
+    "states": {
+      "warning": 30,
+      "critical": 15
+    },
+    "format": "{capacity}%",
+    "format-charging": "{capacity}%",
+    "format-plugged": "{capacity}%",
+    "tooltip-format": "Bateria: {capacity}% · {timeTo}"
+  },
+  "group/controls": {
+    "orientation": "horizontal",
+    "modules": [
+      "tray",
+      "wireplumber",
+      "network"
+    ]
+  },
+  "tray": {
+    "icon-size": 15,
+    "spacing": 6
+  },
+  "wireplumber": {
+    "format": "​",
+    "format-muted": "​",
+    "on-click": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle",
+    "on-click-right": "pavucontrol",
+    "on-scroll-up": "wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+",
+    "on-scroll-down": "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-",
+    "tooltip-format": "Volume: {volume}%\nClique: mudo · scroll: ajustar · botão direito: mixer"
+  },
+  "network": {
+    "format-wifi": "​",
+    "format-ethernet": "​",
+    "format-disconnected": "​",
+    "tooltip-format": "{ifname} via {gwaddr}",
+    "tooltip-format-wifi": "{essid} · {signalStrength}%\nClique para configurar o Wi-Fi",
+    "tooltip-format-disconnected": "Sem conexão · clique para configurar a rede",
+    "on-click": "kcmshell6 kcm_networkmanagement"
+  },
+  "hyprland/language": {
+    "format": "{short}",
+    "format-en": "ENG",
+    "format-pt": "PT",
+    "tooltip-format": "Teclado: {long}"
+  },
+  "group/clock-box": {
+    "orientation": "vertical",
+    "modules": [
+      "clock",
+      "clock#date"
+    ]
+  },
+  "clock": {
+    "format": "{:%H:%M}",
+    "format-alt": "{:%H:%M:%S}",
+    "tooltip-format": "<big>{:%A, %d de %B}</big>\n<tt><small>{calendar}</small></tt>"
+  },
+  "clock#date": {
+    "format": "{:%d.%m.%Y}",
+    "tooltip": false
+  }
+}

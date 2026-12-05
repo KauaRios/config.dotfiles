@@ -1,0 +1,313 @@
+@import "colors.css";
+
+/* Kaze: barra superior translúcida com sistema de design unificado (6px/4px) e abas de apps. */
+@define-color kaze_bg alpha(mix(@panel, @purple, 0.04), 0.90);
+@define-color kaze_surface alpha(mix(@panel, @purple, 0.11), 0.62);
+@define-color kaze_text mix(@purple, #ffffff, 0.66);
+@define-color kaze_subtext mix(@muted, #ffffff, 0.24);
+@define-color kaze_border alpha(@muted, 0.24);
+@define-color kaze_line alpha(@muted, 0.16);
+@define-color kaze_sheen alpha(@purple, 0.08);
+
+* {
+    font-family: "Noto Sans", "DejaVu Sans", sans-serif;
+    font-size: 12px;
+    font-weight: 500;
+    min-height: 0;
+    padding: 0;
+    margin: 0;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    text-shadow: none;
+}
+
+window#waybar {
+    background: @kaze_bg;
+    color: @kaze_text;
+    border-bottom: 1px solid @kaze_border;
+    box-shadow: inset 0 -1px 0 @kaze_sheen;
+}
+
+/* Botão Arch Linux em selo arredondado alinhado ao grid de 6px */
+#custom-launcher {
+    min-width: 32px;
+    margin: 4px 6px 4px 6px;
+    border-radius: 6px;
+    color: @blue;
+    background-color: alpha(@blue, 0.10);
+    border: 1px solid alpha(@blue, 0.22);
+    background-image: -gtk-recolor(url("assets/kaze-launcher-symbolic.svg"));
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: 16px 16px;
+    box-shadow: inset 0 1px 0 @kaze_sheen;
+    transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease;
+}
+
+#custom-launcher:hover {
+    color: @panel;
+    background-color: @blue;
+    border-color: @blue;
+}
+
+/* Workspaces em abas translúcidas com topo suavizado e linha inferior nítida */
+#workspaces {
+    margin-left: 2px;
+}
+
+#workspaces button {
+    min-width: 28px;
+    padding: 0 3px;
+    margin: 2px 4px 0 0;
+    border-radius: 5px 5px 0 0;
+    color: @kaze_text;
+    background: transparent;
+    border-bottom: 2px solid alpha(@muted, 0.42);
+    transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease;
+}
+
+#workspaces button.empty {
+    min-width: 24px;
+    padding: 0 6px;
+    color: alpha(@muted, 0.56);
+    background: transparent;
+    border-bottom: 2px solid transparent;
+}
+
+/* Em workspaces ocupadas, oculta o número para deixar apenas as abas dos apps */
+#workspaces button:not(.empty) .workspace-label {
+    font-size: 1px;
+    color: transparent;
+    margin: 0;
+    padding: 0;
+}
+
+#workspaces button:hover {
+    color: #ffffff;
+    background: alpha(@purple, 0.12);
+    border-bottom-color: @purple;
+}
+
+#workspaces button.active {
+    color: #ffffff;
+    background: linear-gradient(to bottom, alpha(@blue, 0.06), alpha(@blue, 0.16));
+    border-bottom: 2px solid @blue;
+    font-weight: 600;
+}
+
+#workspaces button.urgent {
+    color: @panel;
+    background: @blue;
+    border-bottom: 2px solid @blue;
+}
+
+#workspaces .taskbar-window {
+    padding: 0 8px;
+    margin: 3px 2px;
+    border-radius: 4px;
+    color: @kaze_text;
+    background: transparent;
+    transition: background-color 160ms ease, color 160ms ease;
+}
+
+#workspaces .taskbar-window.active {
+    color: #ffffff;
+    background: alpha(@blue, 0.18);
+}
+
+#workspaces .taskbar-window image {
+    margin-right: 6px;
+}
+
+/* Cápsula de telemetria: CPU, temperatura, RAM e bateria */
+#telemetry {
+    background: @kaze_surface;
+    border: 1px solid @kaze_line;
+    border-radius: 6px;
+    margin: 4px 6px 4px 0;
+    padding: 0 3px;
+    box-shadow: inset 0 1px 0 @kaze_sheen;
+}
+
+#cpu,
+#temperature,
+#memory,
+#battery {
+    font-family: "DejaVu Sans Mono", monospace;
+    font-size: 11px;
+    color: @kaze_text;
+    padding: 0 8px 0 26px;
+    background-repeat: no-repeat;
+    background-position: 6px center;
+    background-size: 16px 16px;
+}
+
+#cpu {
+    background-image: -gtk-recolor(url("assets/kaze-cpu-symbolic.svg"));
+}
+
+#temperature {
+    color: @purple;
+    background-image: -gtk-recolor(url("assets/kaze-temp-symbolic.svg"));
+    border-left: 1px solid @kaze_line;
+    margin: 4px 0;
+}
+
+#temperature.critical {
+    color: #ffe0e6;
+    background-color: #783849;
+    border-radius: 4px;
+}
+
+#memory {
+    background-image: -gtk-recolor(url("assets/kaze-memory-symbolic.svg"));
+    border-left: 1px solid @kaze_line;
+    margin: 4px 0;
+}
+
+#battery {
+    background-image: -gtk-icontheme("battery-full-symbolic");
+    border-left: 1px solid @kaze_line;
+    margin: 4px 0;
+}
+
+#battery.charging,
+#battery.plugged {
+    color: @blue;
+    background-image: -gtk-icontheme("battery-good-charging-symbolic");
+}
+
+#battery.warning:not(.charging):not(.plugged) {
+    color: #e5ba77;
+    background-image: -gtk-icontheme("battery-caution-symbolic");
+}
+
+#battery.critical:not(.charging):not(.plugged) {
+    color: #ffe0e6;
+    background-color: #783849;
+    background-image: -gtk-icontheme("battery-caution-symbolic");
+    border-radius: 4px;
+}
+
+/* Cápsula de bandeja e controles (sem margem morta quando tray estiver vazio) */
+#controls {
+    background: @kaze_surface;
+    border: 1px solid @kaze_line;
+    border-radius: 6px;
+    margin: 4px 6px 4px 0;
+    padding: 0 3px;
+    box-shadow: inset 0 1px 0 @kaze_sheen;
+}
+
+#tray {
+    padding: 0 2px;
+}
+
+#tray > .passive {
+    -gtk-icon-effect: dim;
+}
+
+#tray > .needs-attention {
+    -gtk-icon-effect: highlight;
+}
+
+#wireplumber,
+#network {
+    min-width: 28px;
+    color: @kaze_text;
+    border-radius: 4px;
+    margin: 2px 1px;
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: 16px 16px;
+    transition: background-color 160ms ease, color 160ms ease;
+}
+
+#wireplumber {
+    background-image: -gtk-icontheme("audio-volume-high-symbolic");
+}
+
+#wireplumber.muted {
+    color: @muted;
+    background-image: -gtk-icontheme("audio-volume-muted-symbolic");
+}
+
+#network {
+    background-image: -gtk-icontheme("network-wireless-signal-excellent-symbolic");
+}
+
+#network.ethernet {
+    background-image: -gtk-icontheme("network-wired-symbolic");
+}
+
+#network.disconnected {
+    color: @muted;
+    background-image: -gtk-icontheme("network-wireless-offline-symbolic");
+}
+
+#wireplumber:hover,
+#network:hover {
+    color: @blue;
+    background-color: alpha(@blue, 0.14);
+}
+
+/* Selo de idioma no mesmo grid de 6px */
+#language {
+    font-family: "DejaVu Sans Mono", monospace;
+    font-size: 11px;
+    font-weight: 600;
+    color: @blue;
+    background: alpha(@blue, 0.10);
+    border: 1px solid alpha(@blue, 0.22);
+    border-radius: 6px;
+    padding: 0 8px;
+    margin: 4px 6px 4px 0;
+    box-shadow: inset 0 1px 0 @kaze_sheen;
+    transition: background-color 160ms ease, border-color 160ms ease;
+}
+
+#language:hover {
+    background: alpha(@blue, 0.18);
+    border-color: alpha(@blue, 0.42);
+}
+
+/* Relógio com hierarquia tipográfica real: hora em destaque acima da data discreta */
+#clock-box {
+    background: @kaze_surface;
+    border: 1px solid @kaze_line;
+    border-radius: 6px;
+    padding: 1px 9px;
+    margin: 4px 6px 4px 0;
+    box-shadow: inset 0 1px 0 @kaze_sheen;
+    transition: border-color 160ms ease;
+}
+
+#clock-box:hover {
+    border-color: alpha(@blue, 0.36);
+}
+
+#clock {
+    font-family: "DejaVu Sans Mono", monospace;
+    font-size: 11px;
+    font-weight: 700;
+    color: #ffffff;
+}
+
+#clock.date {
+    font-family: "DejaVu Sans Mono", monospace;
+    font-size: 9px;
+    font-weight: 500;
+    color: @kaze_subtext;
+}
+
+tooltip {
+    background: alpha(@panel, 0.96);
+    color: @kaze_text;
+    border: 1px solid alpha(@blue, 0.35);
+    border-radius: 8px;
+}
+
+tooltip label {
+    padding: 8px 10px;
+}
