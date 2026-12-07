@@ -53,9 +53,9 @@ O `install-deps.sh` instala **apenas** as dependências necessárias para o visu
 As ferramentas de desenvolvimento e aplicativos que uso no dia a dia ficam separadas no script opcional `./install-extra.sh`, sem poluir o `install-deps.sh`:
 
 - **Arch / EndeavourOS (`pacman`):**
-  - **Desenvolvimento e terminal:** `clang` (`clangd`), `nodejs`, `npm`, `pyright`, `typescript`, `typescript-language-server`, `neovim`, `tree-sitter-cli`, `tmux`, `github-cli`, `btop`, `tldr`, `duf`, `meld`, `rustup`, `rust-analyzer`, `tk`, `sqlitebrowser` e `jre-openjdk` (todos dos repositórios oficiais, sem pacotes globais pelo `npm`).
+  - **Desenvolvimento e terminal:** `clang` (`clangd`), `nodejs`, `npm`, `pyright`, `typescript`, `typescript-language-server`, `neovim`, `tree-sitter-cli`, `tmux`, `zellij`, `github-cli`, `btop`, `tldr`, `duf`, `meld`, `rustup`, `rust-analyzer`, `tk`, `sqlitebrowser` e `jre-openjdk` (todos dos repositórios oficiais, sem pacotes globais pelo `npm`).
   - **Apps do dia a dia:** `spotify-launcher`, `obsidian`, `bitwarden`, `thunderbird`, `thunderbird-i18n-pt-br`, `chromium` e `clamav`.
-- **Fedora (`dnf`):** equivalentes oficiais (`clang`, `clang-tools-extra`, `nodejs`, `npm`, `make`, `gcc-c++`, `neovim`, `tmux`, `gh`, `btop`, `tldr`, `duf`, `meld`, `rustup`, `rust-analyzer`, `python3-tkinter`, `sqlitebrowser`, `java-latest-openjdk`, `thunderbird`, `chromium`, `clamav`), com aviso para instalar separadamente LSPs TypeScript/Pyright, Bitwarden, Obsidian e Spotify se utilizar.
+- **Fedora (`dnf`):** equivalentes oficiais (`clang`, `clang-tools-extra`, `nodejs`, `npm`, `make`, `gcc-c++`, `neovim`, `tmux`, `gh`, `btop`, `tldr`, `duf`, `meld`, `rustup`, `rust-analyzer`, `python3-tkinter`, `sqlitebrowser`, `java-latest-openjdk`, `thunderbird`, `chromium`, `clamav`), com aviso para instalar separadamente LSPs TypeScript/Pyright, Zellij, Bitwarden, Obsidian e Spotify se utilizar.
 
 O LSP precisa ser habilitado na configuração do editor. Meu Neovim fica em um repositório separado, [config.nvim](https://github.com/KauaRios/config.nvim); o instalador destas dotfiles não copia sua configuração.
 

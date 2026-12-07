@@ -14,7 +14,7 @@ case "$family" in
         command -v pacman >/dev/null
         dev_pkgs=(
             clang nodejs npm pyright typescript typescript-language-server
-            neovim tree-sitter-cli tmux github-cli btop tldr duf meld
+            neovim tree-sitter-cli tmux zellij github-cli btop tldr duf meld
             rustup rust-analyzer tk sqlitebrowser jre-openjdk
         )
         app_pkgs=(
@@ -30,7 +30,7 @@ case "$family" in
         fi
         command -v dnf >/dev/null
         "${run[@]}" dnf install clang clang-tools-extra nodejs npm make gcc-c++ neovim tmux gh btop tldr duf meld rustup rust-analyzer python3-tkinter sqlitebrowser java-latest-openjdk thunderbird chromium clamav
-        echo 'Aviso: no Fedora, instale separadamente os LSPs TypeScript/Pyright, Bitwarden, Obsidian e Spotify caso utilize.'
+        echo 'Aviso: no Fedora, instale separadamente os LSPs TypeScript/Pyright, Zellij, Bitwarden, Obsidian e Spotify caso utilize.'
         ;;
     *) echo "Distribuição não suportada: ${ID:-desconhecida}. Use Fedora ou família Arch." >&2; exit 1 ;;
 esac
