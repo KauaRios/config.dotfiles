@@ -27,11 +27,8 @@ hl.bind(mainMod .. " + SHIFT + SPACE", hl.dsp.window.fullscreen({ mode = "fullsc
 
 hl.bind(mainMod .. " + SHIFT + R", hl.dsp.exec_cmd('python3 "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/scripts/waybar.py"'), { description = "Escolher modelo da Waybar" })
 
--- Foco com setas
-hl.bind(mainMod .. " + left",        hl.dsp.focus({ direction = "left" }), { description = "Focar à esquerda" })
-hl.bind(mainMod .. " + right",       hl.dsp.focus({ direction = "right" }), { description = "Focar à direita" })
-hl.bind(mainMod .. " + up",          hl.dsp.focus({ direction = "up" }), { description = "Focar acima" })
-hl.bind(mainMod .. " + down",        hl.dsp.focus({ direction = "down" }), { description = "Focar abaixo" })
+-- Foco entre janelas
+hl.bind(mainMod .. " + SPACE",        hl.dsp.window.cycle_next(), { description = "Alternar foco entre janelas" })
 
 -- Workspaces 1–10
 for i = 1, 10 do
