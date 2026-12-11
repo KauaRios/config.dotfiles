@@ -72,6 +72,17 @@ class WallpaperTests(unittest.TestCase):
         with patch.object(w, 'run', return_value=subprocess.CompletedProcess([], 0, json.dumps({'colors': colors}), '')):
             self.assertEqual(w.palette(Path('test.jpg'))['primary'], '#123456')
 
+    def test_vivid_primary_preserves_deep_red_and_keeps_neutrals_subtle(self):
+        """Vermelho forte continua vermelho vivo (não salmão/laranja) e cinzas não viram neon."""
+        red = w.vivid_primary('#b2000e')
+        r, g, b = (int(red[i:i + 2], 16) for i in (1, 3, 5))
+        self.assertGreater(r, 200)
+        self.assertLess(g, 60)
+        self.assertLess(b, 70)
+        neutral = w.vivid_primary('#262b31')
+        nr, ng, nb = (int(neutral[i:i + 2], 16) for i in (1, 3, 5))
+        self.assertLess(max(nr, ng, nb) - min(nr, ng, nb), 60)
+
     def test_gallery_sends_thumbnail_paths_and_keeps_index_selection(self):
         """Miniaturas usam caminho absoluto; nomes repetidos em subpastas continuam distintos."""
         with tempfile.TemporaryDirectory(prefix='gallery test ') as d:

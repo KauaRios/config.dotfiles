@@ -19,10 +19,32 @@ def run(*args, **kwargs):
     return sp.run(args, check=True, text=True, **kwargs)
 
 
+def vivid_primary(source_hex):
+    """Mantém a matiz e a saturação reais do wallpaper sem lavar vermelho para salmão."""
+    r, g, b = (int(source_hex[i:i + 2], 16) / 255 for i in (1, 3, 5))
+    h, s, v = colorsys.rgb_to_hsv(r, g, b)
+    if s < 0.25:
+        r2, g2, b2 = colorsys.hsv_to_rgb(h, s, max(v, 0.80))
+    else:
+        s2 = min(0.94, max(s, 0.72) if s >= 0.45 else s * 1.15)
+        v2 = min(0.96, max(v, 0.85))
+        r2, g2, b2 = colorsys.hsv_to_rgb(h, s2, v2)
+        # Garante contraste perceptivo mínimo em tons frios escuros (ex.: azul puro).
+        while (0.2126 * r2 + 0.7152 * g2 + 0.0722 * b2) < 0.28 and s2 > 0.50:
+            s2 = max(0.50, s2 - 0.04)
+            v2 = min(1.0, v2 + 0.03)
+            r2, g2, b2 = colorsys.hsv_to_rgb(h, s2, v2)
+    return format_hex(r2, g2, b2)
+
+
 def palette(image):
     try:
-        result = run('matugen', 'image', str(image), '--dry-run', '--json', 'hex',
-                     '-m', 'dark', '--source-color-index', '0', capture_output=True)
+        result = run(
+            'matugen', 'image', str(image), '--dry-run', '--json', 'hex',
+            '-m', 'dark', '-t', 'scheme-fidelity', '--prefer', 'saturation',
+            '--fallback-color', '#cbd5e1',
+            capture_output=True,
+        )
     except sp.CalledProcessError as error:
         raise RuntimeError('Matugen: ' + (error.stderr or error.stdout or str(error)).strip()) from error
     data = json.loads(result.stdout)['colors']
@@ -33,6 +55,12 @@ def palette(image):
         colors[key] = value['color'] if isinstance(value, dict) else value
         if not re.fullmatch(r'#[0-9a-fA-F]{6}', colors[key]):
             raise ValueError('Cor inválida: ' + key)
+    source = (data['dark'].get('source_color') if 'dark' in data
+              else (data.get('source_color') or {}).get('dark'))
+    if isinstance(source, dict):
+        source = source.get('color')
+    if isinstance(source, str) and re.fullmatch(r'#[0-9a-fA-F]{6}', source):
+        colors['primary'] = vivid_primary(source)
     return {key: colors[key] for key in keys}
 
 
