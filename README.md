@@ -220,3 +220,11 @@ nmcli connection modify "SUA CONEXAO" ipv4.ignore-auto-dns yes ipv4.dns "1.1.1.1
 nmcli connection modify "SUA CONEXAO" ipv6.ignore-auto-dns yes ipv6.dns "2606:4700:4700::1111 2620:fe::fe"
 nmcli connection up "SUA CONEXAO"
 ```
+
+### Limpeza automática do cache do `pacman` (Arch / EndeavourOS)
+
+Para manter o sistema limpo e evitar o acúmulo de versões antigas de pacotes em `/var/cache/pacman/pkg`, ative o timer semanal do `paccache` (fornecido pelo pacote `pacman-contrib`):
+
+```bash
+sudo systemctl enable --now paccache.timer
+```
