@@ -159,13 +159,19 @@ Gtk.main()
         self.assertFalse(any(json.loads(self.ctl('configerrors').stdout)))
 
     def test_waybar_creates_layer_and_reserves_space(self):
+        config = json.loads((ROOT / 'waybar/config').read_text())
+        expected_namespace = (config.get('name') if isinstance(config, dict) else None) or 'waybar'
         bar = self.spawn('waybar', ['dbus-run-session', '--', 'waybar', '-c', str(ROOT / 'waybar/config'),
                                     '-s', str(ROOT / 'waybar/style.css')])
         def mapped():
             self.assertIsNone(bar.poll(), self.logs('waybar'))
             layers = json.loads(self.ctl('layers').stdout)
-            return layers if 'waybar' in json.dumps(layers).lower() else False
-        self.until(mapped, 'Waybar não criou uma layer surface')
+            for monitor in layers.values():
+                for entries in monitor.get('levels', {}).values():
+                    if any(entry.get('namespace') == expected_namespace for entry in entries):
+                        return layers
+            return False
+        self.until(mapped, f'Waybar não criou uma layer surface ({expected_namespace})')
         self.until(lambda: any(m['reserved'][1] > 0 for m in
                                json.loads(self.ctl('monitors').stdout)),
                    'Waybar não reservou espaço no topo')

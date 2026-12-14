@@ -233,3 +233,66 @@ class WallpaperTests(unittest.TestCase):
                                         capture_output=True, text=True, timeout=10)
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertNotIn('[WARN]', result.stderr)
+
+    def test_source_colors_parses_and_deduplicates_preserving_indices(self):
+        """Extrai cores candidatas mantendo o índice real do Matugen."""
+        output = '#5bd225\n#1eaacd\n#5bd225\ninvalid\n#2e5b4c\n'
+        with patch.object(w, 'run', return_value=subprocess.CompletedProcess([], 0, output, '')):
+            self.assertEqual(w.source_colors(Path('test.jpg')), [(0, '#5bd225'), (1, '#1eaacd'), (4, '#2e5b4c')])
+
+    def test_choose_color_returns_source_index_and_handles_cancel(self):
+        """O seletor gera SVGs temporários, envia ao Rofi e respeita cancelamento."""
+        candidates = [(0, '#5bd225'), (2, '#d13f2a')]
+        seen_svgs = []
+        def fake_run(cmd, **kwargs):
+            for line in kwargs['input'].splitlines():
+                icon = Path(line.split('\x1f', 1)[1])
+                self.assertTrue(icon.is_file())
+                self.assertIn('<svg', icon.read_text())
+                seen_svgs.append(icon)
+            return subprocess.CompletedProcess(cmd, 0, '1\n', '')
+        with patch.object(w.sp, 'run', side_effect=fake_run) as run:
+            self.assertEqual(w.choose_color(candidates), 2)
+        self.assertIn(str(w.CONFIG / 'rofi/accent-picker.rasi'), run.call_args.args[0])
+        for svg in seen_svgs:
+            self.assertFalse(svg.exists())
+        with patch.object(w.sp, 'run', return_value=subprocess.CompletedProcess([], 1, '', '')):
+            self.assertIsNone(w.choose_color(candidates))
+
+    def test_pick_color_updates_palette_without_restarting_swaybg(self):
+        """--pick-color atualiza a paleta do wallpaper atual sem reiniciar swaybg e cancela limpo."""
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            image = root / 'wall.jpg'; image.touch()
+            state = root / 'state'; state.mkdir()
+            (state / 'selection.json').write_text(json.dumps({'image': str(image), 'colors': None}))
+            new_colors = {'surface': '#101010', 'on_surface': '#eeeeee', 'primary': '#d9412c', 'secondary': '#ffb4a7', 'outline': '#888888'}
+            with patch.object(w, 'STATE', state), patch.object(w, 'CONFIG', root / 'config'), \
+                 patch('sys.argv', ['wallpaper', '--pick-color']), \
+                 patch.object(w, 'source_colors', return_value=[(0, '#5f539a'), (1, '#d13f2a')]), \
+                 patch.object(w, 'choose_color', return_value=1), \
+                 patch.object(w, 'palette', return_value=new_colors) as pal, \
+                 patch.object(w, 'apply_colors') as apply_c, \
+                 patch.object(w, 'reload_services') as reload_s, \
+                 patch.object(w.sp, 'Popen') as spawn:
+                w.main()
+                pal.assert_called_once_with(image, source_index=1)
+                apply_c.assert_called_once_with(new_colors)
+                reload_s.assert_called_once()
+                spawn.assert_not_called()
+                self.assertEqual(json.loads((state / 'selection.json').read_text())['colors'], new_colors)
+            with patch.object(w, 'STATE', state), patch('sys.argv', ['wallpaper', '--pick-color']), \
+                 patch.object(w, 'source_colors', return_value=[(0, '#5f539a')]), \
+                 patch.object(w, 'choose_color', return_value=None), \
+                 patch.object(w, 'apply_palette') as apply_p:
+                w.main()
+                apply_p.assert_not_called()
+
+    def test_accent_picker_theme_parses(self):
+        """O Rofi real valida o tema do seletor de cor."""
+        import shutil
+        if not shutil.which('rofi'):
+            self.skipTest('Rofi não instalado')
+        theme = Path(__file__).resolve().parents[1] / 'rofi/accent-picker.rasi'
+        subprocess.run(['rofi', '-no-config', '-theme', str(theme), '-dump-theme'],
+                       check=True, capture_output=True, text=True, timeout=10)

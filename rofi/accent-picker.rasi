@@ -1,0 +1,72 @@
+/* Seletor compacto de cores extraídas do wallpaper atual. */
+configuration {
+    show-icons: true;
+}
+@import "colors.rasi"
+
+* {
+    font: "DejaVu Sans Mono 11";
+    background: @bg;
+    background-alt: @bg;
+    selected: @accent;
+}
+
+window {
+    transparency: "real";
+    location: center;
+    anchor: center;
+    fullscreen: false;
+    width: 660px;
+    border: 1px solid;
+    border-radius: 6px;
+    border-color: @selected;
+    background-color: @background;
+}
+
+mainbox {
+    spacing: 0px;
+    padding: 24px;
+    background-color: @background;
+    children: [ "listview" ];
+}
+
+listview {
+    columns: 4;
+    lines: 1;
+    spacing: 16px;
+    layout: vertical;
+    fixed-columns: true;
+    fixed-height: true;
+    scrollbar: false;
+    background-color: @background;
+}
+
+element {
+    orientation: vertical;
+    padding: 14px;
+    border-radius: 6px;
+    background-color: @background-alt;
+    text-color: @fg;
+}
+
+element normal.normal {
+    background-color: @background-alt;
+}
+
+element selected.normal {
+    background-color: @selected;
+    text-color: @background;
+}
+
+element-icon {
+    size: 112px;
+    border-radius: 10px;
+    background-color: transparent;
+}
+
+element-text {
+    margin: 10px 0px 0px 0px;
+    horizontal-align: 0.5;
+    background-color: transparent;
+    text-color: inherit;
+}

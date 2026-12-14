@@ -23,6 +23,7 @@ hl.bind(mainMod .. " + H", hl.dsp.exec_cmd("kitty -e lua \"${XDG_CONFIG_HOME:-$H
 
 hl.bind(mainMod .. " + L",           hl.dsp.exec_cmd("pkill -u \"$USER\" -x waybar; waybar"), { description = "Reiniciar Waybar" })
 hl.bind(mainMod .. " + W", hl.dsp.exec_cmd('python3 "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/scripts/wallpaper.py"'), { description = "Escolher wallpaper e cores" })
+hl.bind(mainMod .. " + SHIFT + W", hl.dsp.exec_cmd('python3 "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/scripts/wallpaper.py" --pick-color'), { description = "Escolher cor do wallpaper atual" })
 hl.bind(mainMod .. " + SHIFT + SPACE", hl.dsp.window.fullscreen({ mode = "fullscreen", action = "toggle" }), { description = "Alternar tela cheia" })
 
 hl.bind(mainMod .. " + SHIFT + R", hl.dsp.exec_cmd('python3 "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/scripts/waybar.py"'), { description = "Escolher modelo da Waybar" })

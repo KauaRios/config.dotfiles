@@ -13,6 +13,7 @@ import tempfile
 CONFIG = Path(os.environ.get('XDG_CONFIG_HOME') or Path.home() / '.config')
 STATE = Path(os.environ.get('XDG_STATE_HOME') or Path.home() / '.local/state') / 'dotfiles-wallpaper'
 DEFAULT = 'anime-girl-white-hair-background-hd-wallpaper-uhdpaper.com-763@5@t.jpg'
+FALLBACK_COLOR = '#cbd5e1'
 
 
 def run(*args, **kwargs):
@@ -37,12 +38,37 @@ def vivid_primary(source_hex):
     return format_hex(r2, g2, b2)
 
 
-def palette(image):
+def source_colors(image):
+    """Lista as cores reais extraídas do wallpaper na ordem de relevância do Matugen."""
+    try:
+        result = run(
+            'matugen', 'image', str(image), '--show-source-colors', '--dry-run',
+            '--fallback-color', FALLBACK_COLOR,
+            capture_output=True,
+        )
+    except sp.CalledProcessError as error:
+        raise RuntimeError('Matugen: ' + (error.stderr or error.stdout or str(error)).strip()) from error
+    candidates = []
+    seen = set()
+    for index, line in enumerate(result.stdout.splitlines()):
+        hex_color = line.strip().lower()
+        if not re.fullmatch(r'#[0-9a-f]{6}', hex_color):
+            continue
+        if hex_color in seen:
+            continue
+        seen.add(hex_color)
+        candidates.append((index, hex_color))
+    if not candidates:
+        raise ValueError('Nenhuma cor encontrada para ' + str(image))
+    return candidates
+
+
+def palette(image, source_index=0):
     try:
         result = run(
             'matugen', 'image', str(image), '--dry-run', '--json', 'hex',
-            '-m', 'dark', '-t', 'scheme-fidelity', '--prefer', 'saturation',
-            '--fallback-color', '#cbd5e1',
+            '-m', 'dark', '-t', 'scheme-fidelity', '--source-color-index', str(source_index),
+            '--fallback-color', FALLBACK_COLOR,
             capture_output=True,
         )
     except sp.CalledProcessError as error:
@@ -97,6 +123,41 @@ def choose(folder):
     if not 0 <= index < len(images):
         raise ValueError('Seleção inválida')
     return images[index].resolve()
+
+
+def choose_color(candidates):
+    """Abre um seletor compacto no Rofi com quadrados das cores reais do wallpaper."""
+    theme = CONFIG / 'rofi/accent-picker.rasi'
+    columns = max(1, min(len(candidates), 4))
+    width = columns * 156 + 48
+    with tempfile.TemporaryDirectory(prefix='accent-picker-') as temporary:
+        entries = []
+        for pos, (source_index, source_hex) in enumerate(candidates):
+            preview = vivid_primary(source_hex)
+            swatch = Path(temporary) / f'color-{pos}.svg'
+            swatch.write_text(
+                '<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">'
+                f'<rect x="4" y="4" width="120" height="120" rx="18" fill="{preview}" '
+                'stroke="#ffffff" stroke-opacity="0.22" stroke-width="2"/>'
+                '</svg>\n'
+            )
+            label = f'{pos + 1} · {preview.upper()}'
+            entries.append(label + '\0icon\x1f' + str(swatch))
+        result = sp.run(
+            ['rofi', '-no-config', '-dmenu', '-sync', '-i', '-no-custom', '-format', 'i',
+             '-show-icons', '-theme', str(theme),
+             '-theme-str', f'window {{ width: {width}px; }} listview {{ columns: {columns}; }}'],
+            input='\n'.join(entries), text=True, capture_output=True,
+        )
+    if result.stderr:
+        print(result.stderr.strip())
+    if result.returncode == 1:
+        return None
+    result.check_returncode()
+    choice = int(result.stdout.strip())
+    if not 0 <= choice < len(candidates):
+        raise ValueError('Seleção de cor inválida')
+    return candidates[choice][0]
 
 
 def atomic(path, text):
@@ -195,6 +256,23 @@ def apply_colors(colors):
         atomic(CONFIG / dest, text)
 
 
+def reload_services():
+    for command in [('hyprctl', 'reload'), ('pkill', '-USR2', '-u', str(os.getuid()), '-x', 'waybar'), ('pkill', '-USR1', '-u', str(os.getuid()), '-x', 'kitty'), ('makoctl', 'reload')]:
+        result = sp.run(command, capture_output=True, text=True)
+        if result.returncode:
+            print('Recarregamento pendente:', ' '.join(command), result.stderr.strip())
+
+
+def apply_palette(image, colors):
+    """Aplica apenas a nova paleta ao wallpaper já ativo, sem reiniciar o swaybg."""
+    if not image.is_file():
+        raise ValueError('Imagem não encontrada: ' + str(image))
+    if colors:
+        apply_colors(colors)
+    atomic(STATE / 'selection.json', json.dumps({'image': str(image), 'colors': colors}))
+    reload_services()
+
+
 def apply(image, colors):
     if not image.is_file():
         raise ValueError('Imagem não encontrada: ' + str(image))
@@ -216,15 +294,22 @@ def apply(image, colors):
         apply_colors(colors)
     update_rofi_wallpaper(image)
     atomic(STATE / 'selection.json', json.dumps({'image': str(image), 'colors': colors}))
-    for command in [('hyprctl', 'reload'), ('pkill', '-USR2', '-u', str(os.getuid()), '-x', 'waybar'), ('pkill', '-USR1', '-u', str(os.getuid()), '-x', 'kitty'), ('makoctl', 'reload')]:
-        result = sp.run(command, capture_output=True, text=True)
-        if result.returncode:
-            print('Recarregamento pendente:', ' '.join(command), result.stderr.strip())
+    reload_services()
+
+
+def current_image():
+    saved = STATE / 'selection.json'
+    data = json.loads(saved.read_text()) if saved.exists() else {}
+    image = Path(data.get('image', CONFIG / 'wallpapers' / DEFAULT))
+    if not image.is_file():
+        image = CONFIG / 'wallpapers' / DEFAULT
+    return image, data
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--restore', action='store_true')
+    parser.add_argument('--pick-color', action='store_true')
     parser.add_argument('--image', type=Path)
     args = parser.parse_args()
     STATE.mkdir(parents=True, exist_ok=True)
@@ -234,12 +319,16 @@ def main():
         except BlockingIOError:
             return
         if args.restore:
-            saved = STATE / 'selection.json'
-            data = json.loads(saved.read_text()) if saved.exists() else {}
-            image = Path(data.get('image', CONFIG / 'wallpapers' / DEFAULT))
-            if not image.is_file():
-                image = CONFIG / 'wallpapers' / DEFAULT
+            image, data = current_image()
             apply(image, data.get('colors'))
+        elif args.pick_color:
+            image = args.image.expanduser().resolve() if args.image else current_image()[0]
+            if not image.is_file():
+                raise ValueError('Imagem não encontrada: ' + str(image))
+            candidates = source_colors(image)
+            chosen = choose_color(candidates)
+            if chosen is not None:
+                apply_palette(image, palette(image, source_index=chosen))
         else:
             image = args.image.expanduser().resolve() if args.image else choose(CONFIG / 'wallpapers')
             if image is not None:
