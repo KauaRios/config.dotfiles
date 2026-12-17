@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess as sp
 import tempfile
 
@@ -235,6 +236,7 @@ def apply_colors(colors):
         ('kitty-colors.conf', 'kitty/colors.conf'),
         ('kitty-cursor-trail.pipeline', 'kitty/shaders/cursor-trail-wallpaper.pipeline'),
         ('starship.toml', 'starship.toml'),
+        ('tmux-colors.conf', 'tmux/colors.conf'),
     ]
     extra = starship_tones(colors)
     for source, dest in targets:
@@ -261,6 +263,11 @@ def reload_services():
         result = sp.run(command, capture_output=True, text=True)
         if result.returncode:
             print('Recarregamento pendente:', ' '.join(command), result.stderr.strip())
+    tmux_colors = CONFIG / 'tmux/colors.conf'
+    if shutil.which('tmux') and tmux_colors.is_file():
+        result = sp.run(['tmux', 'source-file', str(tmux_colors)], capture_output=True, text=True)
+        if result.returncode and 'no server running' not in result.stderr.lower():
+            print('Recarregamento pendente: tmux source-file', result.stderr.strip())
 
 
 def apply_palette(image, colors):

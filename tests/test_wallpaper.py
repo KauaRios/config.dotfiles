@@ -234,6 +234,35 @@ class WallpaperTests(unittest.TestCase):
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertNotIn('[WARN]', result.stderr)
 
+    def test_apply_colors_updates_tmux_colors_and_preserves_symlink(self):
+        """A paleta gera tmux/colors.conf válido, preserva symlink e substitui todos os tokens."""
+        colors = {
+            'surface': '#141318',
+            'on_surface': '#e5e1e9',
+            'primary': '#cebdfe',
+            'secondary': '#cbc3dc',
+            'outline': '#938f99',
+        }
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            config = root / 'config'
+            config.mkdir()
+            target_dir = root / 'repo/tmux'
+            target_dir.mkdir(parents=True)
+            target = target_dir / 'colors.conf'
+            target.write_text('# old\n')
+            link = config / 'tmux'
+            link.symlink_to(target_dir)
+            with patch.object(w, 'CONFIG', config):
+                w.apply_colors(colors)
+            self.assertTrue(link.is_symlink())
+            self.assertEqual(link.resolve(), target_dir)
+            content = target.read_text()
+            self.assertNotIn('@primary@', content)
+            self.assertNotIn('@starship_', content)
+            self.assertIn('set -g @thm_primary "#cebdfe"', content)
+            self.assertIn('set -g status-style "bg=default,fg=#e5e1e9"', content)
+
     def test_source_colors_parses_and_deduplicates_preserving_indices(self):
         """Extrai cores candidatas mantendo o índice real do Matugen."""
         output = '#5bd225\n#1eaacd\n#5bd225\ninvalid\n#2e5b4c\n'

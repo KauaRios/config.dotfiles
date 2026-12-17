@@ -9,7 +9,7 @@ import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
-FOLDERS = ('hypr', 'waybar', 'rofi', 'wofi', 'mako', 'wallpapers', 'qt6ct', 'kitty', 'fastfetch')
+FOLDERS = ('hypr', 'waybar', 'rofi', 'wofi', 'mako', 'wallpapers', 'qt6ct', 'kitty', 'fastfetch', 'tmux')
 
 
 class ConfigTests(unittest.TestCase):
@@ -94,6 +94,26 @@ mako() { exit 99; }
         if not fish:
             self.skipTest('Instale fish para verificar a sintaxe Fish.')
         subprocess.run([fish, '-n', str(ROOT / 'fish/config.fish')], check=True, capture_output=True)
+
+    def test_tmux_config_parses(self):
+        tmux = shutil.which('tmux')
+        if not tmux:
+            self.skipTest('Instale tmux para verificar a configuração do tmux.')
+        with tempfile.TemporaryDirectory(prefix='tmux-test-') as temp:
+            socket = Path(temp) / 'socket'
+            try:
+                result = subprocess.run(
+                    [tmux, '-S', str(socket), '-f', str(ROOT / 'tmux/tmux.conf'),
+                     'new-session', '-d', ';',
+                     'source-file', str(ROOT / 'tmux/colors.conf'), ';',
+                     'kill-server'],
+                    capture_output=True, text=True, timeout=10,
+                )
+            finally:
+                subprocess.run([tmux, '-S', str(socket), 'kill-server'],
+                               capture_output=True, timeout=5)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertEqual(result.stderr.strip(), '')
 
     def test_waybar_modules_have_configuration(self):
         config = json.loads((ROOT / 'waybar/config').read_text())
