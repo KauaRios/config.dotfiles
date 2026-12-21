@@ -1,0 +1,226 @@
+@import "colors.css";
+
+/* i3bar: barra superior flutuante escura com underline no workspace/app ativo, telemetria colorida e selo Arch + usuário. */
+@define-color i3_bg alpha(mix(@panel, #1e1d1c, 0.38), 0.94);
+@define-color i3_surface alpha(mix(@panel, #ffffff, 0.08), 0.65);
+@define-color i3_text mix(@purple, #f2efe9, 0.68);
+@define-color i3_muted mix(@muted, #d4d4d8, 0.28);
+@define-color i3_underline mix(@blue, #f4f4f5, 0.42);
+@define-color i3_badge_left mix(@blue, #98a88b, 0.45);
+@define-color i3_badge_right mix(@panel, #7d96aa, 0.42);
+
+* {
+    font-family: "DejaVu Sans Mono", monospace;
+    font-size: 12px;
+    font-weight: 600;
+    min-height: 0;
+    padding: 0;
+    margin: 0;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    text-shadow: none;
+}
+
+window#waybar {
+    background: @i3_bg;
+    color: @i3_text;
+    border: 1px solid alpha(@muted, 0.22);
+    border-radius: 6px;
+}
+
+/* Ícone de monitor discreto no canto esquerdo */
+#custom-monitor {
+    min-width: 28px;
+    margin-left: 6px;
+    color: @i3_muted;
+    background-image: -gtk-recolor(url("assets/i3bar-monitor-symbolic.svg"));
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: 15px 15px;
+}
+
+#custom-monitor:hover {
+    color: #ffffff;
+}
+
+/* Workspaces minimalistas com sublinhado limpo na ativa */
+#workspaces {
+    margin-left: 2px;
+}
+
+#workspaces button {
+    min-width: 22px;
+    padding: 0 7px;
+    margin: 0 2px;
+    color: @i3_muted;
+    background: transparent;
+    border-bottom: 2px solid transparent;
+}
+
+#workspaces button:hover {
+    color: #ffffff;
+    background: alpha(@purple, 0.08);
+}
+
+#workspaces button.active {
+    color: #ffffff;
+    background: transparent;
+    border-bottom: 2px solid @i3_underline;
+    font-weight: bold;
+}
+
+#workspaces button.urgent {
+    color: #ffffff;
+    background: #991b1b;
+    border-bottom: 2px solid #ff6b78;
+}
+
+/* Janelas abertas (taskbar) com destaque e underline na janela em foco */
+#taskbar {
+    margin-left: 10px;
+}
+
+#taskbar button {
+    padding: 0 10px;
+    margin: 0 2px;
+    color: @i3_muted;
+    background: transparent;
+    border-bottom: 2px solid transparent;
+}
+
+#taskbar button:hover {
+    color: #ffffff;
+    background: alpha(@purple, 0.08);
+}
+
+#taskbar button.active {
+    color: #ffffff;
+    background: @i3_surface;
+    border-bottom: 2px solid @i3_underline;
+    font-weight: bold;
+}
+
+#taskbar button image {
+    margin-right: 6px;
+}
+
+/* Telemetria à direita com ícones vetoriais e cores suaves de leitura rápida */
+#cpu,
+#temperature,
+#memory,
+#wireplumber,
+#backlight,
+#battery,
+#clock {
+    padding: 0 10px 0 26px;
+    margin: 0 2px;
+    color: @i3_text;
+    background-repeat: no-repeat;
+    background-position: 8px center;
+    background-size: 14px 14px;
+}
+
+#cpu {
+    background-image: -gtk-recolor(url("assets/i3bar-cpu-symbolic.svg"));
+}
+
+#temperature {
+    color: #e06c75;
+    background-image: -gtk-recolor(url("assets/i3bar-temp-symbolic.svg"));
+}
+
+#temperature.critical {
+    color: #ffffff;
+    background-color: #991b1b;
+    border-radius: 4px;
+    margin: 4px 2px;
+}
+
+#memory {
+    color: #8fae8b;
+    background-image: -gtk-recolor(url("assets/i3bar-ram-symbolic.svg"));
+}
+
+#wireplumber {
+    color: @i3_text;
+    background-image: -gtk-recolor(url("assets/i3bar-speaker-symbolic.svg"));
+}
+
+#wireplumber.muted {
+    color: @i3_muted;
+    background-image: -gtk-recolor(url("assets/i3bar-muted-symbolic.svg"));
+}
+
+#backlight {
+    color: #d8c26b;
+    background-image: -gtk-recolor(url("assets/i3bar-brightness-symbolic.svg"));
+}
+
+#battery {
+    color: @i3_text;
+    background-image: -gtk-recolor(url("assets/i3bar-battery-symbolic.svg"));
+}
+
+#battery.charging,
+#battery.plugged {
+    color: @blue;
+    background-image: -gtk-recolor(url("assets/i3bar-charging-symbolic.svg"));
+}
+
+#battery.warning:not(.charging):not(.plugged) {
+    color: #e5ba77;
+}
+
+#battery.critical:not(.charging):not(.plugged) {
+    color: #ffffff;
+    background-color: #991b1b;
+    border-radius: 4px;
+    margin: 4px 2px;
+}
+
+#clock {
+    color: @i3_text;
+    background-image: -gtk-recolor(url("assets/i3bar-calendar-symbolic.svg"));
+}
+
+/* Selo final bipartido com corte diagonal: Arch + usuário */
+#user-badge {
+    margin: 5px 8px 5px 8px;
+}
+
+#custom-arch {
+    min-width: 34px;
+    color: #18181b;
+    border-radius: 4px 0 0 4px;
+    background-image:
+        -gtk-recolor(url("assets/i3bar-arch-symbolic.svg")),
+        linear-gradient(112deg, @i3_badge_left 0%, @i3_badge_left 76%, @i3_badge_right 77%, @i3_badge_right 100%);
+    background-repeat: no-repeat, no-repeat;
+    background-position: 9px center, center;
+    background-size: 13px 13px, 100% 100%;
+}
+
+#custom-user {
+    color: #f4f4f5;
+    background: @i3_badge_right;
+    padding: 0 11px 0 5px;
+    border-radius: 0 4px 4px 0;
+    font-weight: bold;
+}
+
+#custom-arch:hover,
+#custom-user:hover {
+    opacity: 0.9;
+}
+
+tooltip {
+    background: @panel;
+    color: @i3_text;
+    border: 1px solid @blue;
+    border-radius: 4px;
+}
+
+tooltip label {
+    padding: 6px 8px;
+}

@@ -95,6 +95,22 @@ mako() { exit 99; }
             self.skipTest('Instale fish para verificar a sintaxe Fish.')
         subprocess.run([fish, '-n', str(ROOT / 'fish/config.fish')], check=True, capture_output=True)
 
+    def test_lazygit_config_parses(self):
+        try:
+            import yaml
+        except ImportError:
+            self.skipTest('Instale PyYAML para verificar a configuração do Lazygit.')
+        data = yaml.safe_load((ROOT / 'lazygit/config.yml').read_text())
+        self.assertIsInstance(data, dict)
+        for cmd in data.get('customCommands', []):
+            self.assertIsInstance(cmd, dict)
+            for field in ('key', 'context', 'command'):
+                self.assertIn(field, cmd)
+            for prompt in cmd.get('prompts', []):
+                self.assertIsInstance(prompt, dict)
+                self.assertIn('type', prompt)
+                self.assertIn('key', prompt)
+
     def test_tmux_config_parses(self):
         tmux = shutil.which('tmux')
         if not tmux:
@@ -166,6 +182,8 @@ class InstallTests(unittest.TestCase):
         (self.repo / 'starship/starship.toml').write_text('palette = "wallpaper"\n')
         (self.repo / 'fish').mkdir()
         (self.repo / 'fish/config.fish').write_text('fish_add_path "$HOME/.local/bin"\n')
+        (self.repo / 'lazygit').mkdir()
+        (self.repo / 'lazygit/config.yml').write_text('customCommands: []\n')
         self.data = self.base / 'home/.local/share'
         self.env = dict(os.environ, HOME=str(self.config.parent),
                         XDG_CONFIG_HOME=str(self.config),
@@ -193,6 +211,9 @@ class InstallTests(unittest.TestCase):
         self.assertTrue((self.config / 'fish/config.fish').is_symlink())
         self.assertEqual((self.config / 'fish/config.fish').resolve(), self.repo / 'fish/config.fish')
         self.assertFalse((self.config / 'fish').is_symlink())
+        self.assertTrue((self.config / 'lazygit/config.yml').is_symlink())
+        self.assertEqual((self.config / 'lazygit/config.yml').resolve(), self.repo / 'lazygit/config.yml')
+        self.assertFalse((self.config / 'lazygit').is_symlink())
 
     def test_existing_config_backed_up(self):
         (self.config / 'hypr').mkdir()
@@ -200,18 +221,25 @@ class InstallTests(unittest.TestCase):
         (self.config / 'fish').mkdir()
         (self.config / 'fish/config.fish').write_text('old fish')
         (self.config / 'fish/fish_variables').write_text('keep vars')
+        (self.config / 'lazygit').mkdir()
+        (self.config / 'lazygit/config.yml').write_text('old lazygit')
+        (self.config / 'lazygit/state.yml').write_text('keep state')
         self.install()
         backups = list(self.config.glob('dot-backup.*'))
         self.assertEqual(len(backups), 1)
         self.assertEqual((backups[0] / 'hypr/old.conf').read_text(), 'keep me')
         self.assertEqual((backups[0] / 'fish/config.fish').read_text(), 'old fish')
         self.assertEqual((self.config / 'fish/fish_variables').read_text(), 'keep vars')
+        self.assertEqual((backups[0] / 'lazygit/config.yml').read_text(), 'old lazygit')
+        self.assertEqual((self.config / 'lazygit/state.yml').read_text(), 'keep state')
 
     def test_second_install_keeps_same_links_without_backup(self):
         self.install()
         before = {f: (self.config / f).lstat().st_ino for f in FOLDERS}
+        before_lg = (self.config / 'lazygit/config.yml').lstat().st_ino
         self.install()
         self.assertEqual(before, {f: (self.config / f).lstat().st_ino for f in FOLDERS})
+        self.assertEqual(before_lg, (self.config / 'lazygit/config.yml').lstat().st_ino)
         self.assertEqual(list(self.config.glob('dot-backup.*')), [])
 
     def test_dry_run_does_not_change_existing_config(self):
@@ -244,6 +272,7 @@ class InstallTests(unittest.TestCase):
         self.install()
         for folder in FOLDERS:
             self.assertEqual((self.config / folder).resolve(), moved / folder)
+        self.assertEqual((self.config / 'lazygit/config.yml').resolve(), moved / 'lazygit/config.yml')
 
     def test_invalid_argument_does_not_write(self):
         self.install('--invalid', ok=False)

@@ -175,6 +175,11 @@ class WallpaperTests(unittest.TestCase):
             self.assertIn('var float4 TRAIL_COLOR = float4(', pipeline)
             self.assertIn('var float4 GLOW_COLOR = float4(', pipeline)
             self.assertIn('shaders cursor-comet', pipeline)
+            lightning = (config / 'kitty/shaders/cursor-lightning-matugen.pipeline').read_text()
+            self.assertNotIn('@', lightning)
+            self.assertIn('var float3 BOLT_COLOR = float3(', lightning)
+            self.assertIn('var float3 GLOW_COLOR = float3(', lightning)
+            self.assertIn('shaders cursor-trail-lightning', lightning)
             # Garante que uma cor pastel (#cebdfe) ganha saturação real no rastro (canal mínimo cai bem abaixo de 0.74).
             _, vivid_rgba, glow_rgba = w.comet_palette('#cebdfe')
             vivid_channels = [float(x) for x in vivid_rgba.split(', ')[:3]]
@@ -188,6 +193,9 @@ class WallpaperTests(unittest.TestCase):
                     f'lines = Path({str(config / "kitty/shaders/cursor-trail-wallpaper.pipeline")!r}).read_text().splitlines()\n'
                     'p = parse_pipeline_definition(lines, "cursor-trail-wallpaper")\n'
                     'assert p["groups"][0]["shaders"] == ("cursor-comet",)\n'
+                    f'll = Path({str(config / "kitty/shaders/cursor-lightning-matugen.pipeline")!r}).read_text().splitlines()\n'
+                    'lp = parse_pipeline_definition(ll, "cursor-lightning-matugen")\n'
+                    'assert lp["groups"][0]["shaders"] == ("cursor-trail-lightning",)\n'
                 )
                 subprocess.run(['kitty', '+runpy', script], check=True, capture_output=True, text=True, timeout=10)
 

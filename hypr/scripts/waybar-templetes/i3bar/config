@@ -1,0 +1,120 @@
+{
+  "name": "i3bar",
+  "layer": "top",
+  "position": "top",
+  "height": 32,
+  "margin-top": 6,
+  "margin-left": 8,
+  "margin-bottom": 0,
+  "margin-right": 8,
+  "spacing": 0,
+  "modules-left": [
+    "custom/monitor",
+    "hyprland/workspaces",
+    "wlr/taskbar"
+  ],
+  "modules-center": [],
+  "modules-right": [
+    "cpu",
+    "temperature",
+    "memory",
+    "wireplumber",
+    "backlight",
+    "battery",
+    "clock",
+    "group/user-badge"
+  ],
+  "custom/monitor": {
+    "format": "​",
+    "on-click": "rofi -show drun",
+    "tooltip-format": "Abrir aplicativos"
+  },
+  "hyprland/workspaces": {
+    "all-outputs": false,
+    "format": "{name}{icon}",
+    "format-icons": {
+      "active": "",
+      "empty": "",
+      "default": "·"
+    },
+    "sort-by-number": true,
+    "on-scroll-up": "hyprctl dispatch 'hl.dsp.focus({ workspace = \"e+1\" })'",
+    "on-scroll-down": "hyprctl dispatch 'hl.dsp.focus({ workspace = \"e-1\" })'"
+  },
+  "wlr/taskbar": {
+    "format": "{icon} {name}",
+    "icon-size": 14,
+    "all-outputs": false,
+    "active-first": false,
+    "tooltip-format": "{title}",
+    "on-click": "activate",
+    "on-click-middle": "close",
+    "ignore-list": []
+  },
+  "cpu": {
+    "interval": 2,
+    "format": "{usage}%",
+    "tooltip-format": "CPU: {usage}%"
+  },
+  "temperature": {
+    "hwmon-path-abs": "/sys/devices/pci0000:00/0000:00:18.3/hwmon",
+    "input-filename": "temp1_input",
+    "interval": 5,
+    "critical-threshold": 85,
+    "format": "{temperatureC}°C",
+    "tooltip-format": "CPU Ryzen · Tctl: {temperatureC}°C"
+  },
+  "memory": {
+    "interval": 5,
+    "format": "{used:.1f}G",
+    "tooltip-format": "RAM: {used:.1f} / {total:.1f} GiB ({percentage}%)"
+  },
+  "wireplumber": {
+    "format": "{volume}%",
+    "format-muted": "MUTE",
+    "on-click": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle",
+    "on-click-right": "pavucontrol",
+    "on-scroll-up": "wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+",
+    "on-scroll-down": "wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%-",
+    "tooltip-format": "Volume: {volume}%\nClique: mudo · scroll: ajustar · direito: mixer"
+  },
+  "backlight": {
+    "format": "{percent}%",
+    "on-scroll-up": "brightnessctl -e4 -n2 set 5%+",
+    "on-scroll-down": "brightnessctl -e4 -n2 set 5%-",
+    "tooltip-format": "Brilho: {percent}%"
+  },
+  "battery": {
+    "states": {
+      "warning": 30,
+      "critical": 15
+    },
+    "format": "{capacity}%",
+    "format-charging": "{capacity}%",
+    "format-plugged": "{capacity}%",
+    "tooltip-format": "Bateria: {capacity}% ({timeTo})"
+  },
+  "clock": {
+    "format": "{:%a %d %b}",
+    "format-alt": "{:%H:%M · %a %d %b}",
+    "tooltip-format": "<big>{:%H:%M · %A, %d de %B}</big>\n<tt><small>{calendar}</small></tt>"
+  },
+  "group/user-badge": {
+    "orientation": "horizontal",
+    "modules": [
+      "custom/arch",
+      "custom/user"
+    ]
+  },
+  "custom/arch": {
+    "format": "​",
+    "on-click": "rofi -show drun",
+    "tooltip-format": "Abrir aplicativos"
+  },
+  "custom/user": {
+    "exec": "printf '%s' \"$USER\"",
+    "interval": "once",
+    "on-click": "hyprlock",
+    "tooltip-format": "Sessão ativa · clique para bloquear"
+  }
+}

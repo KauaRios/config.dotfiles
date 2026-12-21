@@ -41,3 +41,5 @@ Ambos usam cores dinâmicas separadas e aparecem automaticamente em Super+Shift+
 - **Pacman**: Pac-Man pequeno em SVG no workspace ativo, fantasmas nos demais, título musical e espectro CAVA reais, temperatura da CPU Ryzen. Altura de 36px e paleta dinâmica. Veja [controles e dependências](pacman/README.md).
 
 - **Ronin**: barra contínua de 40px, navegação em traços/pontos à esquerda, título da janela central e temperatura/controles à direita. Mantém a paleta dinâmica e acompanha o Fastfetch textual.
+
+- **i3bar**: barra superior flutuante de 32px inspirada no visual i3wm minimalista, com workspaces e janelas abertas sublinhadas à esquerda, telemetria com ícones vetoriais coloridos à direita e selo final bipartido Arch + usuário. Veja [detalhes](i3bar/README.md).

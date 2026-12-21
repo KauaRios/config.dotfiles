@@ -1,0 +1,10 @@
+customCommands:
+  - key: '<c-g>'
+    context: 'files'
+    prompts:
+      - type: 'input'
+        title: 'Commit sem GPG'
+        key: 'Message'
+        initialValue: ''
+    command: 'git commit --no-gpg-sign -m {{.Form.Message | quote}}'
+    description: 'Commit sem assinatura GPG'

@@ -1,0 +1,7 @@
+startgroup
+    animation_start cursor-trail-move
+    animation_stop cursor-trail-stop
+    var float3 BOLT_COLOR = float3(@primary_core_vec3@)
+    var float3 GLOW_COLOR = float3(@primary_vivid_vec3@)
+    shaders cursor-trail-lightning
+endgroup

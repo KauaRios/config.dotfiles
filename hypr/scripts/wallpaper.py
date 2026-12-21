@@ -235,6 +235,7 @@ def apply_colors(colors):
         ('fastfetch.jsonc', 'fastfetch/config.jsonc'),
         ('kitty-colors.conf', 'kitty/colors.conf'),
         ('kitty-cursor-trail.pipeline', 'kitty/shaders/cursor-trail-wallpaper.pipeline'),
+        ('kitty-cursor-lightning.pipeline', 'kitty/shaders/cursor-lightning-matugen.pipeline'),
         ('starship.toml', 'starship.toml'),
         ('tmux-colors.conf', 'tmux/colors.conf'),
     ]
@@ -246,12 +247,18 @@ def apply_colors(colors):
             ansi = ';'.join(str(int(value[i:i + 2], 16)) for i in (1, 3, 5))
             rgba = ', '.join(f'{int(value[i:i + 2], 16) / 255:.4f}' for i in (1, 3, 5)) + ', 1.0'
             core_rgba, vivid_rgba, glow_rgba = comet_palette(value)
+            core_vec3 = core_rgba.removesuffix(', 1.0')
+            vivid_vec3 = vivid_rgba.removesuffix(', 1.0')
+            glow_vec3 = glow_rgba.removesuffix(', 1.0')
             text = (
                 text.replace('@' + key + '_ansi@', ansi)
                 .replace('@' + key + '_rgba@', rgba)
                 .replace('@' + key + '_core_rgba@', core_rgba)
                 .replace('@' + key + '_vivid_rgba@', vivid_rgba)
                 .replace('@' + key + '_glow_rgba@', glow_rgba)
+                .replace('@' + key + '_core_vec3@', core_vec3)
+                .replace('@' + key + '_vivid_vec3@', vivid_vec3)
+                .replace('@' + key + '_glow_vec3@', glow_vec3)
             )
         for key, value in extra.items():
             text = text.replace('@' + key + '@', value)

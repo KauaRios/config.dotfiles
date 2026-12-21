@@ -24,6 +24,7 @@ for name in "${folders[@]}"; do [[ -d $root/$name ]] || exit 1; done
 [[ -d $root/icons ]] || exit 1
 [[ -f $root/starship/starship.toml ]] || exit 1
 [[ -f $root/fish/config.fish ]] || exit 1
+[[ -f $root/lazygit/config.yml ]] || exit 1
 backup=
 for name in "${folders[@]}"; do
     src=$root/$name; dst=$config/$name
@@ -90,4 +91,20 @@ else
     fi
     ln -s -- "$src" "$dst"
     echo 'Instalado: fish/config.fish'
+fi
+src=$root/lazygit/config.yml; dst=$config/lazygit/config.yml
+if [[ -L $dst && $(readlink -f -- "$dst") = "$src" ]]; then
+    echo 'Já instalado: lazygit/config.yml'
+elif [[ $mode = --dry-run ]]; then
+    echo "Link: $dst -> $src (backup se existir)"
+else
+    mkdir -p -- "$config/lazygit"
+    if [[ -e $dst || -L $dst ]]; then
+        if [[ -z $backup ]]; then mkdir -p -- "$config"; backup=$(mktemp -d "$config/dot-backup.XXXXXXXX"); fi
+        mkdir -p -- "$backup/lazygit"
+        mv -- "$dst" "$backup/lazygit/config.yml"
+        echo "Backup: $backup/lazygit/config.yml"
+    fi
+    ln -s -- "$src" "$dst"
+    echo 'Instalado: lazygit/config.yml'
 fi
