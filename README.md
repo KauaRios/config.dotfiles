@@ -34,6 +34,8 @@ Hub no Rofi centralizando **Wallpaper**, **Cor de destaque**, **Modelo da Waybar
 
 ![Neovim sincronizado com a paleta do Matugen](assets/integracao_cores_matugen.png)
 
+https://github.com/user-attachments/assets/72c7323c-c612-428e-88da-d66feadd0eb0
+
 ---
 
 ## Instalação
