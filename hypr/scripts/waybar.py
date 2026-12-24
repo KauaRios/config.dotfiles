@@ -18,9 +18,34 @@ def listar_templates(directory):
     return sorted(modelos)
 
 
+def current_template():
+    """Retorna o nome do modelo ativo da Waybar (via estado salvo ou comparação de CSS)."""
+    state_file = BACKUP.parent / 'current'
+    if state_file.is_file():
+        name = state_file.read_text().strip()
+        if (TEMPLATES_DIR / name / 'style.css').is_file():
+            return name
+    active_css = CONFIG / 'style.css'
+    if not active_css.is_file() or not TEMPLATES_DIR.is_dir():
+        return None
+    try:
+        current_css = active_css.read_text()
+        for name in listar_templates(TEMPLATES_DIR):
+            if (TEMPLATES_DIR / name / 'style.css').read_text() == current_css:
+                return name
+    except OSError:
+        return None
+    return None
+
+
 def escolher_template(modelos):
+    command = ['rofi', '-dmenu', '-i', '-no-custom', '-p', 'Modelo da Waybar']
+    hub_theme = CONFIG.parent / 'rofi/hub.rasi'
+    if hub_theme.is_file():
+        command = ['rofi', '-no-config', '-dmenu', '-sync', '-i', '-no-custom',
+                   '-p', 'Modelo da Waybar', '-theme', str(hub_theme)]
     resultado = subprocess.run(
-        ['rofi', '-dmenu', '-i', '-no-custom', '-p', 'Modelo da Waybar'],
+        command,
         input='\n'.join(modelos), text=True, capture_output=True,
     )
     if resultado.returncode == 1:
@@ -57,17 +82,20 @@ def aplicar_template(origem, destino, backup):
 def copy_template(name_template):
     origem = TEMPLATES_DIR / name_template
     aplicar_template(origem, CONFIG, BACKUP)
+    BACKUP.parent.mkdir(parents=True, exist_ok=True)
+    (BACKUP.parent / 'current').write_text(name_template + '\n')
 
 
-def main():
+def pick_and_apply():
+    """Abre o seletor da Waybar; retorna True se aplicou ou False se cancelado."""
     modelos = listar_templates(TEMPLATES_DIR)
     if not modelos:
         print('Nenhum modelo encontrado.')
-        return
+        return False
 
     escolhido = escolher_template(modelos)
     if escolhido is None:
-        return
+        return False
 
     copy_template(escolhido)
     resultado = subprocess.run(['pkill', '-USR2', '-u', str(os.getuid()), '-x', 'waybar'])
@@ -76,6 +104,11 @@ def main():
     else:
         resultado.check_returncode()
         print('Modelo aplicado: ' + escolhido)
+    return True
+
+
+def main():
+    pick_and_apply()
 
 
 if __name__ == '__main__':

@@ -20,14 +20,13 @@ local atalhos = {
 
     -- Aplicativos e Menus
     { tecla = "SUPER + E",             acao = "Gerenciador de Arquivos" },
-    { tecla = "SUPER + SHIFT + R", acao = "Escolher Modelo da Waybar" },
     { tecla = "SUPER + R",             acao = "Menu de Aplicativos (Rofi)" },
     { tecla = "SUPER + B",             acao = "Zen Browser" },
     { tecla = "SUPER + H",             acao = "Menu de Ajuda (Esta tela)" },
 
     -- Sistema e Ferramentas
     { tecla = "SUPER + L",             acao = "Reiniciar Waybar" },
-    { tecla = "SUPER + W",             acao = "Escolher Wallpaper e Cores" },
+    { tecla = "SUPER + W",             acao = "Central de Aparência (Wallpaper, Cor, Waybar, Shader)" },
     { tecla = "SUPER + I",             acao = "Captura de Tela (Clipboard)" },
 
     -- Foco e Navegação

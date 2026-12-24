@@ -1,0 +1,87 @@
+/* Central de aparência e seletores em lista, sincronizada com Matugen. */
+configuration {
+    show-icons: false;
+}
+@import "colors.rasi"
+
+* {
+    font: "DejaVu Sans Mono 11";
+    background-color: transparent;
+    text-color: @fg;
+    border-color: @accent;
+}
+
+window {
+    transparency: "real";
+    location: center;
+    anchor: center;
+    width: 560px;
+    border: 1px solid;
+    border-radius: 10px;
+    border-color: @accent;
+    background-color: @bg;
+}
+
+mainbox {
+    children: [ inputbar, listview ];
+    padding: 20px;
+    spacing: 14px;
+    background-color: @bg;
+}
+
+inputbar {
+    children: [ prompt, entry ];
+    spacing: 12px;
+    background-color: transparent;
+}
+
+prompt {
+    enabled: true;
+    padding: 10px 14px;
+    border-radius: 8px;
+    background-color: @accent;
+    text-color: @bg;
+}
+
+entry {
+    placeholder: "Filtrar...";
+    placeholder-color: @fg;
+    padding: 10px 14px;
+    border-radius: 8px;
+    border: 1px solid;
+    border-color: @accent;
+    background-color: @bg;
+    text-color: @fg;
+}
+
+listview {
+    columns: 1;
+    lines: 6;
+    dynamic: true;
+    scrollbar: false;
+    spacing: 6px;
+    background-color: @bg;
+}
+
+element {
+    padding: 12px 14px;
+    border-radius: 8px;
+    background-color: transparent;
+    text-color: @fg;
+}
+
+element normal.normal {
+    background-color: transparent;
+    text-color: @fg;
+}
+
+element selected.normal, element selected.active {
+    background-color: @accent;
+    text-color: @bg;
+}
+
+element-text {
+    background-color: transparent;
+    text-color: inherit;
+    highlight: bold;
+}

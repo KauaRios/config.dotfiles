@@ -1,0 +1,9 @@
+startgroup
+    animation_start cursor-trail-move
+    animation_stop cursor-trail-stop
+    var bool MOTION_BLUR = true
+    var int MOTION_BLUR_SAMPLES = 24
+    var bool ANTIALIASING = true
+    var bool CONNECTED = true
+    shaders cursor-trail-motion-blur
+endgroup

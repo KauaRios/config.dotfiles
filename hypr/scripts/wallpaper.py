@@ -3,6 +3,7 @@
 import argparse
 import colorsys
 import fcntl
+import importlib.util
 import json
 import os
 from pathlib import Path
@@ -12,7 +13,10 @@ import subprocess as sp
 import tempfile
 
 CONFIG = Path(os.environ.get('XDG_CONFIG_HOME') or Path.home() / '.config')
+DATA = Path(os.environ.get('XDG_DATA_HOME') or Path.home() / '.local/share')
 STATE = Path(os.environ.get('XDG_STATE_HOME') or Path.home() / '.local/state') / 'dotfiles-wallpaper'
+CURSOR_THEME = 'Matugen-Cursor'
+CURSOR_SIZE = 24
 DEFAULT = 'anime-girl-white-hair-background-hd-wallpaper-uhdpaper.com-763@5@t.jpg'
 FALLBACK_COLOR = '#cbd5e1'
 
@@ -236,6 +240,7 @@ def apply_colors(colors):
         ('kitty-colors.conf', 'kitty/colors.conf'),
         ('kitty-cursor-trail.pipeline', 'kitty/shaders/cursor-trail-wallpaper.pipeline'),
         ('kitty-cursor-lightning.pipeline', 'kitty/shaders/cursor-lightning-matugen.pipeline'),
+        ('kitty-cursor-beam.pipeline', 'kitty/shaders/cursor-beam-matugen.pipeline'),
         ('starship.toml', 'starship.toml'),
         ('tmux-colors.conf', 'tmux/colors.conf'),
     ]
@@ -265,11 +270,43 @@ def apply_colors(colors):
         atomic(CONFIG / dest, text)
 
 
+def update_cursor(colors):
+    """Regenera o tema Xcursor dinâmico fora do repositório Git (XDG_DATA_HOME/icons)."""
+    cursor_script = Path(__file__).resolve().parent / 'cursor.py'
+    if not cursor_script.is_file():
+        return
+    try:
+        spec = importlib.util.spec_from_file_location('dotfiles_cursor', cursor_script)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        mod.generate_cursor_theme(colors, out_dir=DATA / 'icons' / CURSOR_THEME, theme_name=CURSOR_THEME)
+    except (ImportError, ValueError, OSError) as error:
+        print('Cursor dinâmico pendente:', error)
+
+
 def reload_services():
     for command in [('hyprctl', 'reload'), ('pkill', '-USR2', '-u', str(os.getuid()), '-x', 'waybar'), ('pkill', '-USR1', '-u', str(os.getuid()), '-x', 'kitty'), ('makoctl', 'reload')]:
         result = sp.run(command, capture_output=True, text=True)
         if result.returncode:
             print('Recarregamento pendente:', ' '.join(command), result.stderr.strip())
+    if (DATA / 'icons' / CURSOR_THEME / 'index.theme').is_file():
+        if shutil.which('hyprctl'):
+            # Alternar temporariamente limpa o cache em memória quando o nome do tema é o mesmo.
+            sp.run(['hyprctl', 'setcursor', 'Adwaita', str(CURSOR_SIZE)], capture_output=True, text=True)
+            result = sp.run(['hyprctl', 'setcursor', CURSOR_THEME, str(CURSOR_SIZE)], capture_output=True, text=True)
+            if result.returncode:
+                print('Recarregamento pendente: hyprctl setcursor', result.stderr.strip())
+        if shutil.which('gsettings'):
+            sp.run(
+                ['gsettings', 'set', 'org.gnome.desktop.interface', 'cursor-theme', 'Adwaita'],
+                capture_output=True, text=True,
+            )
+            result = sp.run(
+                ['gsettings', 'set', 'org.gnome.desktop.interface', 'cursor-theme', CURSOR_THEME],
+                capture_output=True, text=True,
+            )
+            if result.returncode:
+                print('Recarregamento pendente: gsettings cursor-theme', result.stderr.strip())
     tmux_colors = CONFIG / 'tmux/colors.conf'
     if shutil.which('tmux') and tmux_colors.is_file():
         result = sp.run(['tmux', 'source-file', str(tmux_colors)], capture_output=True, text=True)
@@ -283,6 +320,7 @@ def apply_palette(image, colors):
         raise ValueError('Imagem não encontrada: ' + str(image))
     if colors:
         apply_colors(colors)
+        update_cursor(colors)
     atomic(STATE / 'selection.json', json.dumps({'image': str(image), 'colors': colors}))
     reload_services()
 
@@ -306,6 +344,7 @@ def apply(image, colors):
             pass
     if colors:
         apply_colors(colors)
+        update_cursor(colors)
     update_rofi_wallpaper(image)
     atomic(STATE / 'selection.json', json.dumps({'image': str(image), 'colors': colors}))
     reload_services()
@@ -318,6 +357,38 @@ def current_image():
     if not image.is_file():
         image = CONFIG / 'wallpapers' / DEFAULT
     return image, data
+
+
+def current_summary():
+    """Retorna (nome_arquivo, hex_primario_ou_None) da seleção salva."""
+    image, data = current_image()
+    colors = data.get('colors') if isinstance(data, dict) else None
+    primary = colors.get('primary') if isinstance(colors, dict) else None
+    return image.name, primary
+
+
+def pick_and_apply_wallpaper(image_arg=None):
+    """Seleciona (ou usa --image) e aplica wallpaper + paleta; False se cancelado."""
+    image = image_arg.expanduser().resolve() if image_arg else choose(CONFIG / 'wallpapers')
+    if image is None:
+        return False
+    if not image.is_file():
+        raise ValueError('Imagem não encontrada: ' + str(image))
+    apply(image, palette(image))
+    return True
+
+
+def pick_and_apply_color(image_arg=None):
+    """Seleciona outra cor de destaque do wallpaper atual; False se cancelado."""
+    image = image_arg.expanduser().resolve() if image_arg else current_image()[0]
+    if not image.is_file():
+        raise ValueError('Imagem não encontrada: ' + str(image))
+    candidates = source_colors(image)
+    chosen = choose_color(candidates)
+    if chosen is None:
+        return False
+    apply_palette(image, palette(image, source_index=chosen))
+    return True
 
 
 def main():
@@ -334,21 +405,14 @@ def main():
             return
         if args.restore:
             image, data = current_image()
-            apply(image, data.get('colors'))
+            saved_colors = data.get('colors')
+            if not saved_colors and not (DATA / 'icons' / CURSOR_THEME / 'index.theme').is_file():
+                update_cursor(None)
+            apply(image, saved_colors)
         elif args.pick_color:
-            image = args.image.expanduser().resolve() if args.image else current_image()[0]
-            if not image.is_file():
-                raise ValueError('Imagem não encontrada: ' + str(image))
-            candidates = source_colors(image)
-            chosen = choose_color(candidates)
-            if chosen is not None:
-                apply_palette(image, palette(image, source_index=chosen))
+            pick_and_apply_color(args.image)
         else:
-            image = args.image.expanduser().resolve() if args.image else choose(CONFIG / 'wallpapers')
-            if image is not None:
-                if not image.is_file():
-                    raise ValueError('Imagem não encontrada: ' + str(image))
-                apply(image, palette(image))
+            pick_and_apply_wallpaper(args.image)
 
 
 if __name__ == '__main__':

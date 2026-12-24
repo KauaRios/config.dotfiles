@@ -10,6 +10,8 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 FOLDERS = ('hypr', 'waybar', 'rofi', 'wofi', 'mako', 'wallpapers', 'qt6ct', 'kitty', 'fastfetch', 'tmux')
+CORE_FOLDERS = ('kitty', 'fastfetch', 'tmux', 'wallpapers')
+DESKTOP_ONLY_FOLDERS = ('hypr', 'waybar', 'rofi', 'wofi', 'mako', 'qt6ct')
 
 
 class ConfigTests(unittest.TestCase):
@@ -299,6 +301,133 @@ class InstallTests(unittest.TestCase):
         (self.repo / 'rofi').rmdir()
         self.install(ok=False)
         self.assertEqual(list(self.config.iterdir()), [])
+
+
+@unittest.skipIf(os.geteuid() == 0, 'Execute sem sudo: o instalador rejeita root.')
+class InstallCoreTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory(prefix='dotfiles core test ')
+        self.addCleanup(self.temp.cleanup)
+        self.base = Path(self.temp.name)
+        self.config = self.base / 'home/.config'
+        self.config.mkdir(parents=True)
+        self.data = self.base / 'home/.local/share'
+        self.repo = self.base / 'projects/config.dotfiles'
+        self.repo.mkdir(parents=True)
+        shutil.copy2(ROOT / 'install-core.sh', self.repo / 'install-core.sh')
+        shutil.copy2(ROOT / 'install-extra.sh', self.repo / 'install-extra.sh')
+        for folder in FOLDERS:
+            (self.repo / folder).mkdir()
+        (self.repo / 'icons/Kitty').mkdir(parents=True)
+        (self.repo / 'starship').mkdir()
+        (self.repo / 'starship/starship.toml').write_text('palette = "wallpaper"\n')
+        (self.repo / 'fish').mkdir()
+        (self.repo / 'fish/config.fish').write_text('fish_add_path "$HOME/.local/bin"\n')
+        (self.repo / 'lazygit').mkdir()
+        (self.repo / 'lazygit/config.yml').write_text('customCommands: []\n')
+        self.env = dict(os.environ, HOME=str(self.config.parent),
+                        XDG_CONFIG_HOME=str(self.config),
+                        XDG_DATA_HOME=str(self.data))
+
+    def install_core(self, *args, ok=True):
+        result = subprocess.run(['bash', str(self.repo / 'install-core.sh'), *args],
+                                env=self.env, capture_output=True, text=True, timeout=10)
+        self.assertEqual(result.returncode == 0, ok, result.stdout + result.stderr)
+        return result
+
+    def test_links_only_links_core_and_skips_hyprland_and_icons(self):
+        kde = self.config / 'kdeglobals'
+        kde.write_bytes(b'[General]\nColorScheme=BreezeDark\n')
+        result = self.install_core('--links-only')
+        self.assertEqual(kde.read_bytes(), b'[General]\nColorScheme=BreezeDark\n')
+        for folder in CORE_FOLDERS:
+            self.assertTrue((self.config / folder).is_symlink(), folder)
+            self.assertEqual((self.config / folder).resolve(), self.repo / folder)
+        for folder in DESKTOP_ONLY_FOLDERS:
+            self.assertFalse((self.config / folder).exists(), folder)
+            self.assertFalse((self.config / folder).is_symlink(), folder)
+        self.assertFalse((self.data / 'icons/Kitty').exists())
+        self.assertTrue((self.config / 'starship.toml').is_symlink())
+        self.assertEqual((self.config / 'starship.toml').resolve(), self.repo / 'starship/starship.toml')
+        self.assertTrue((self.config / 'fish/config.fish').is_symlink())
+        self.assertEqual((self.config / 'fish/config.fish').resolve(), self.repo / 'fish/config.fish')
+        self.assertFalse((self.config / 'fish').is_symlink())
+        self.assertTrue((self.config / 'lazygit/config.yml').is_symlink())
+        self.assertEqual((self.config / 'lazygit/config.yml').resolve(), self.repo / 'lazygit/config.yml')
+        self.assertFalse((self.config / 'lazygit').is_symlink())
+        self.assertIn(str(self.config / 'wallpapers'), result.stdout)
+        self.assertIn('manualmente', result.stdout)
+        self.assertIn('config.nvim', result.stdout)
+
+    def test_links_only_omits_nvim_note_when_nvim_exists(self):
+        (self.config / 'nvim').mkdir()
+        result = self.install_core('--links-only')
+        self.assertNotIn('config.nvim', result.stdout)
+
+    def test_links_only_works_without_desktop_folders_in_repo(self):
+        for folder in DESKTOP_ONLY_FOLDERS:
+            (self.repo / folder).rmdir()
+        self.install_core('--links-only')
+        for folder in CORE_FOLDERS:
+            self.assertTrue((self.config / folder).is_symlink())
+
+    def test_links_only_backs_up_existing_and_is_idempotent(self):
+        (self.config / 'kitty').mkdir()
+        (self.config / 'kitty/old.conf').write_text('keep me')
+        (self.config / 'fish').mkdir()
+        (self.config / 'fish/config.fish').write_text('old fish')
+        (self.config / 'fish/fish_variables').write_text('keep vars')
+        (self.config / 'lazygit').mkdir()
+        (self.config / 'lazygit/config.yml').write_text('old lazygit')
+        (self.config / 'lazygit/state.yml').write_text('keep state')
+        self.install_core('--links-only')
+        backups = list(self.config.glob('dot-backup.*'))
+        self.assertEqual(len(backups), 1)
+        self.assertEqual((backups[0] / 'kitty/old.conf').read_text(), 'keep me')
+        self.assertEqual((backups[0] / 'fish/config.fish').read_text(), 'old fish')
+        self.assertEqual((self.config / 'fish/fish_variables').read_text(), 'keep vars')
+        self.assertEqual((backups[0] / 'lazygit/config.yml').read_text(), 'old lazygit')
+        self.assertEqual((self.config / 'lazygit/state.yml').read_text(), 'keep state')
+
+        before = {f: (self.config / f).lstat().st_ino for f in CORE_FOLDERS}
+        self.install_core('--links-only')
+        self.assertEqual(before, {f: (self.config / f).lstat().st_ino for f in CORE_FOLDERS})
+        self.assertEqual(len(list(self.config.glob('dot-backup.*'))), 1)
+
+    def test_dry_run_full_plan_does_not_write(self):
+        (self.config / 'kitty').mkdir()
+        (self.config / 'kitty/old.conf').write_text('keep')
+        result = self.install_core('--dry-run')
+        self.assertIn('Instalação Core (sem Hyprland)', result.stdout)
+        self.assertIn('install-extra.sh', result.stdout)
+        self.assertIn('wallpapers', result.stdout)
+        self.assertFalse((self.config / 'kitty').is_symlink())
+        self.assertEqual((self.config / 'kitty/old.conf').read_text(), 'keep')
+        self.assertEqual(sorted(x.name for x in self.config.iterdir()), ['kitty'])
+
+    def test_help_and_flag_validation(self):
+        help_res = self.install_core('--help')
+        self.assertIn('--links-only', help_res.stdout)
+        self.assertEqual(list(self.config.iterdir()), [])
+        for bad_args in (('--invalid',), ('--dry-run', '--dry-run'), ('--links-only', '--links-only'), ('--yes', '-y')):
+            with self.subTest(args=bad_args):
+                self.install_core(*bad_args, ok=False)
+                self.assertEqual(list(self.config.iterdir()), [])
+
+    def test_path_and_source_guards(self):
+        self.env['XDG_CONFIG_HOME'] = 'relative'
+        self.install_core('--links-only', ok=False)
+
+        self.env['XDG_CONFIG_HOME'] = str(self.repo.parent)
+        self.install_core('--links-only', ok=False)
+
+        self.env['XDG_CONFIG_HOME'] = str(self.config)
+        (self.repo / 'install-extra.sh').unlink()
+        self.install_core('--dry-run', ok=False)
+        self.install_core('--links-only')
+
+        (self.repo / 'wallpapers').rmdir()
+        self.install_core('--links-only', ok=False)
 
 
 class ScreenshotTests(unittest.TestCase):

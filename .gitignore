@@ -4,3 +4,6 @@ __pycache__/
 # Wallpaper selecionado localmente, usado no cabeçalho do Rofi.
 /rofi/current-wallpaper
 /rofi/header-image.rasi
+
+# Shader do Kitty escolhido localmente pelo comando `shader` no Fish.
+/kitty/shader.conf

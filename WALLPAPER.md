@@ -78,3 +78,14 @@ Super+R continua abrindo `rofi -show drun`. `rofi/config.rasi` agora usa `launch
 O tema é compartilhado por chamadas que usam a configuração padrão do Rofi, incluindo o botão de aplicativos da Waybar e o seletor de modelos. A galeria Super+W usa seu tema independente com -no-config. A mudança não transforma Super+R em gerenciador de arquivos: ele continua sendo o launcher de aplicativos, como na referência.
 
 Testes verificam a substituição do link, caminhos especiais, preservação da imagem e atualização durante apply sem paleta. O parser real do Rofi valida o tema. A renderização e a decodificação da imagem precisam ser conferidas na sessão gráfica.
+
+## Cursor dinâmico (`Matugen-Cursor`)
+
+Além dos templates de texto em `hypr/scripts/theme-templates/`, `wallpaper.py` chama `update_cursor(colors)` (em `apply()` e `apply_palette()`) para gerar o tema Xcursor `Matugen-Cursor` via `hypr/scripts/cursor.py`.
+
+- **Destino e atomicidade:** os arquivos `Xcur`, symlinks de aliases, `index.theme` e `cursor.theme` são montados em um diretório temporário dentro de `${XDG_DATA_HOME:-~/.local/share}/icons/` e movidos atomicamente para `Matugen-Cursor`. Por ficar em `XDG_DATA_HOME`, trocar de wallpaper não gera diffs binários no repositório Git.
+- **Paleta aplicada:** corpo branco-gelo (`#f6f7fb`) com contorno e destaques na cor `primary` da paleta do Matugen, detalhes secundários em `secondary` e base escura `surface` nos indicadores `wait` e `not-allowed`.
+- **Limpeza de cache ao vivo:** em `reload_services()`, `wallpaper.py` alterna brevemente o cursor para `Adwaita` e volta imediatamente para `Matugen-Cursor` tanto no `hyprctl setcursor` quanto no `gsettings`, garantindo que o Hyprland e apps GTK recarreguem os novos arquivos `Xcur` sem exigir novo login.
+- **Primeira inicialização (`--restore`):** caso `Matugen-Cursor` ainda não exista em `XDG_DATA_HOME/icons` durante o `--restore` sem paleta salva, o script gera o tema automaticamente com a paleta padrão de fallback.
+- **Dependências:** utiliza `python-gobject`, `librsvg` e `python-cairo` (já presentes no ambiente gráfico). Se alguma delas não estiver disponível, a geração é pulada com aviso sem interromper a troca do wallpaper.
+- **Autoria e inspiração:** concebido por **Kauã Rios (`@KauaRios`)**, desenhado em SVG e implementado em Python por **Gemini Neon**, com inspiração estética no [Bibata Cursor](https://github.com/ful1e5/Bibata_Cursor) (`ful1e5`), sem reutilização de arquivos ou assets externos.

@@ -43,7 +43,9 @@ class WallpaperTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             image = Path(d, 'image.jpg'); image.touch()
             Path(d, 'selection.json').write_text(json.dumps({'image': str(image), 'colors': None}))
-            with patch.object(w, 'STATE', Path(d)), patch('sys.argv', ['wallpaper', '--restore']), patch.object(w, 'palette') as palette, patch.object(w, 'apply') as apply:
+            with patch.object(w, 'STATE', Path(d)), patch.object(w, 'DATA', Path(d) / 'data'), \
+                 patch('sys.argv', ['wallpaper', '--restore']), patch.object(w, 'palette') as palette, \
+                 patch.object(w, 'apply') as apply, patch.object(w, 'update_cursor'):
                 w.main()
                 palette.assert_not_called()
                 apply.assert_called_once_with(image, None)
@@ -180,6 +182,12 @@ class WallpaperTests(unittest.TestCase):
             self.assertIn('var float3 BOLT_COLOR = float3(', lightning)
             self.assertIn('var float3 GLOW_COLOR = float3(', lightning)
             self.assertIn('shaders cursor-trail-lightning', lightning)
+            beam = (config / 'kitty/shaders/cursor-beam-matugen.pipeline').read_text()
+            self.assertNotIn('@', beam)
+            self.assertIn('var float4 CORE_COLOR = float4(', beam)
+            self.assertIn('var float4 TRAIL_COLOR = float4(', beam)
+            self.assertIn('var float4 GLOW_COLOR = float4(', beam)
+            self.assertIn('shaders cursor-beam', beam)
             # Garante que uma cor pastel (#cebdfe) ganha saturação real no rastro (canal mínimo cai bem abaixo de 0.74).
             _, vivid_rgba, glow_rgba = w.comet_palette('#cebdfe')
             vivid_channels = [float(x) for x in vivid_rgba.split(', ')[:3]]
@@ -187,6 +195,7 @@ class WallpaperTests(unittest.TestCase):
             self.assertLess(min(vivid_channels), 0.30)
             self.assertLess(min(glow_channels), 0.15)
             if shutil.which('kitty'):
+                blur_path = Path(__file__).resolve().parents[1] / 'kitty/shaders/cursor-blur-matugen.pipeline'
                 script = (
                     'from pathlib import Path\n'
                     'from kitty.shaders.slang import parse_pipeline_definition\n'
@@ -196,6 +205,12 @@ class WallpaperTests(unittest.TestCase):
                     f'll = Path({str(config / "kitty/shaders/cursor-lightning-matugen.pipeline")!r}).read_text().splitlines()\n'
                     'lp = parse_pipeline_definition(ll, "cursor-lightning-matugen")\n'
                     'assert lp["groups"][0]["shaders"] == ("cursor-trail-lightning",)\n'
+                    f'bl = Path({str(config / "kitty/shaders/cursor-beam-matugen.pipeline")!r}).read_text().splitlines()\n'
+                    'bp = parse_pipeline_definition(bl, "cursor-beam-matugen")\n'
+                    'assert bp["groups"][0]["shaders"] == ("cursor-beam",)\n'
+                    f'ml = Path({str(blur_path)!r}).read_text().splitlines()\n'
+                    'mp = parse_pipeline_definition(ml, "cursor-blur-matugen")\n'
+                    'assert mp["groups"][0]["shaders"] == ("cursor-trail-motion-blur",)\n'
                 )
                 subprocess.run(['kitty', '+runpy', script], check=True, capture_output=True, text=True, timeout=10)
 
@@ -310,11 +325,13 @@ class WallpaperTests(unittest.TestCase):
                  patch.object(w, 'choose_color', return_value=1), \
                  patch.object(w, 'palette', return_value=new_colors) as pal, \
                  patch.object(w, 'apply_colors') as apply_c, \
+                 patch.object(w, 'update_cursor') as update_cur, \
                  patch.object(w, 'reload_services') as reload_s, \
                  patch.object(w.sp, 'Popen') as spawn:
                 w.main()
                 pal.assert_called_once_with(image, source_index=1)
                 apply_c.assert_called_once_with(new_colors)
+                update_cur.assert_called_once_with(new_colors)
                 reload_s.assert_called_once()
                 spawn.assert_not_called()
                 self.assertEqual(json.loads((state / 'selection.json').read_text())['colors'], new_colors)
@@ -324,6 +341,44 @@ class WallpaperTests(unittest.TestCase):
                  patch.object(w, 'apply_palette') as apply_p:
                 w.main()
                 apply_p.assert_not_called()
+
+    def test_update_cursor_generates_valid_xcursor_theme(self):
+        """Gera tema Xcursor dinâmico válido fora do repo Git, com animações e aliases."""
+        import struct
+        try:
+            import cairo  # noqa: F401
+            import gi
+            gi.require_version('Rsvg', '2.0')
+            from gi.repository import Rsvg  # noqa: F401
+        except (ImportError, ValueError):
+            self.skipTest('Instale pycairo, PyGObject e librsvg para testar o gerador de cursor.')
+        colors = {
+            'surface': '#12131a',
+            'on_surface': '#f4f4f8',
+            'primary': '#363ff7',
+            'secondary': '#bfc2f8',
+            'outline': '#908f9f',
+        }
+        with tempfile.TemporaryDirectory() as d:
+            data_dir = Path(d) / 'data'
+            with patch.object(w, 'DATA', data_dir):
+                w.update_cursor(colors)
+            theme_dir = data_dir / 'icons' / w.CURSOR_THEME
+            self.assertIn('#363ff7', (theme_dir / 'index.theme').read_text())
+            self.assertIn(w.CURSOR_THEME, (theme_dir / 'cursor.theme').read_text())
+            default_raw = (theme_dir / 'cursors/default').read_bytes()
+            self.assertEqual(default_raw[:4], b'Xcur')
+            hdr_size, _, ntoc = struct.unpack_from('<III', default_raw, 4)
+            self.assertEqual(hdr_size, 16)
+            self.assertEqual(ntoc, 3)  # 24, 32, 48
+            wait_raw = (theme_dir / 'cursors/wait').read_bytes()
+            self.assertEqual(wait_raw[:4], b'Xcur')
+            _, _, wait_ntoc = struct.unpack_from('<III', wait_raw, 4)
+            self.assertEqual(wait_ntoc, 48)  # 16 frames x 3 tamanhos
+            self.assertTrue((theme_dir / 'cursors/left_ptr').is_symlink())
+            self.assertEqual((theme_dir / 'cursors/left_ptr').readlink(), Path('default'))
+            self.assertTrue((theme_dir / 'cursors/hand2').is_symlink())
+            self.assertFalse(list((data_dir / 'icons').glob('.matugen-cursor-*')))
 
     def test_accent_picker_theme_parses(self):
         """O Rofi real valida o tema do seletor de cor."""

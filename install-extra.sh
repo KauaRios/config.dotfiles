@@ -14,7 +14,7 @@ case "$family" in
         command -v pacman >/dev/null
         dev_pkgs=(
             clang nodejs npm pyright typescript typescript-language-server
-            neovim tree-sitter-cli tmux zellij lazygit git-cliff github-cli
+            lua-language-server neovim tree-sitter-cli tmux zellij lazygit git-cliff github-cli
             btop tldr duf meld podman rustup rust-analyzer tk sqlitebrowser
             jre-openjdk pacman-contrib otf-monaspace
         )

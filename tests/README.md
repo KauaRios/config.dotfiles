@@ -17,6 +17,7 @@ O primeiro comando executa a suíte local e informa os testes gráficos como ign
 | `test_runner.py` | Executa o executor em diretórios temporários com suítes artificiais: sucesso, teste ignorado, dependência ausente na classe, subtestes com falha, erro de importação e sucesso inesperado. Confere relatórios e códigos de saída. | Não executa os outros testes recursivamente. |
 | `test_dotfiles.py` — `ConfigTests` | Sintaxe Bash/Lua, referências dos módulos Lua, configuração dos módulos Waybar, CSS pelo GTK, tema Rofi, fallback de XDG vazio e momento de inicialização dos aplicativos. | Bash e Lua para sintaxe; GTK 3/PyGObject e Rofi para seus validadores. As simulações de Lua não substituem a API real. |
 | `test_dotfiles.py` — `InstallTests` | Links e backups, preservação do KDE, reinstalação, mudança do caminho do repo, dry-run, symlink quebrado e rejeição de argumentos/caminhos inválidos ou origens ausentes. | Copia o instalador para diretórios temporários. Não altera a `.config` real nem instala pacotes. Requer execução sem root. |
+| `test_dotfiles.py` — `InstallCoreTests` | `install-core.sh` (`--links-only`, `--dry-run`, `--help`, validação de flags/caminhos/origens), preservação de KDE/estado local, aviso de wallpapers e `config.nvim`, garantindo exclusão de pastas Hyprland e `icons/`. | Copia `install-core.sh` e `install-extra.sh` para pastas temporárias; não executa `pacman`/`dnf` nem altera a `.config` real. |
 | `test_dotfiles.py` — `ScreenshotTests` | Captura cancelada/vazia, falha do capturador, sucesso e falha do clipboard; preservação do conteúdo anterior e limpeza dos temporários. Confere argumentos de região e MIME. | Usa substitutos de `slurp`, `grim` e `wl-copy`; não captura a tela real. |
 | `test_dotfiles.py` — `HyprlandSessionTests` | Consulta `hyprctl configerrors` na sessão ativa. | Somente leitura. Não comprova que a sessão carregou este checkout; é ignorado quando a sessão está inacessível. |
 | `test_cheatsheets.py` | Descrições das binds, expansão dos workspaces 1–10, bind de mouse e comando do Super+H para a ajuda Lua no Kitty. | Usa Lua com objetos `hl` simulados; não abre o terminal. |
@@ -57,7 +58,8 @@ Esses quatro testes não comprovam aparência, abertura real do Rofi, recarga po
 Outras verificações relacionadas à Waybar:
 
 - `test_dotfiles.py` confere o JSON/módulos e o CSS GTK da configuração ativa no repositório.
-- `test_cheatsheets.py` confere que Super+Shift+R aponta para `waybar.py`, usando simulação Lua; não pressiona a tecla.
+- `test_cheatsheets.py` confere que Super+W aponta para `hub.py` (substituindo `Super+Shift+W` e `Super+Shift+R`), usando simulação Lua; não pressiona a tecla.
+- `test_hub.py` testa a listagem e navegação dos submódulos em `hub.py`, leitura/escrita atômica de `kitty/shader.conf` em `shader.py` e parsing do tema `rofi/hub.rasi`.
 - `test_graphical.py`, habilitado com `--gui`, testa a layer/espaço reservado pela barra e rejeição de CSS inválido em sessão isolada. Não executa a troca de modelos pelo seletor.
 
 Para rodar somente os quatro testes do seletor, mostrando a descrição de cada um:
