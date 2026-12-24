@@ -1,6 +1,6 @@
 # Dotfiles — Hyprland · Arch / Fedora
 
-![Área de trabalho com Hyprland, Waybar e cores integradas ao wallpaper](assets/visual_areatrabalho.png)
+![Área de trabalho com Hyprland, Waybar e cores integradas ao wallpaper](assets/visual_desktop.png)
 
 Configurações de **Hyprland (≥ 0.55, 100% Lua)** com escolha manual de wallpaper, paleta escura dinâmica via **Matugen**, **17 modelos de Waybar**, cursor dinâmico autoral (**`Matugen-Cursor`**), **Kitty** com shaders GPU, **Fish + Starship**, **`tmux`**, **Lazygit** e **Fastfetch Ronin** sincronizados com o tema atual.
 
@@ -8,23 +8,31 @@ Configurações de **Hyprland (≥ 0.55, 100% Lua)** com escolha manual de wallp
 
 ## Galeria
 
-### Launcher de aplicativos — `Super+R`
+### Central de Aparência unificada — `Super+W`
 
-Rofi com ícones e cabeçalho usando o wallpaper atual.
+Hub no Rofi centralizando **Wallpaper**, **Cor de destaque**, **Modelo da Waybar** e **Shader do Kitty** em um único atalho. Veja [WALLPAPER.md](WALLPAPER.md) e [waybar-templetes](hypr/scripts/waybar-templetes/README.md).
 
-![Launcher Rofi com pesquisa, ícones de aplicativos e wallpaper no cabeçalho](assets/visual_rofi.png)
+![Central de aparência unificada no Rofi (Super+W)](assets/rofi_abas.png)
 
-### Seletor de wallpapers — `Super+W`
+| Galeria de Wallpapers | Seletor de Cor de Destaque |
+| :---: | :---: |
+| ![Galeria de wallpapers com miniaturas](assets/rofi_wallpapers.png) | ![Seletor de cor de destaque extraída pelo Matugen](assets/rofi_cores.png) |
+| **Modelos da Waybar** | **Shaders do Kitty** |
+| ![Seletor de modelos da Waybar no Rofi](assets/rofi_waybars.png) | ![Seletor de shaders GPU do cursor no Kitty](assets/rofi_shaders.png) |
 
-Escolha uma imagem pelas miniaturas para aplicar o wallpaper e regenerar toda a paleta do sistema. Veja [WALLPAPER.md](WALLPAPER.md).
+### Launcher de aplicativos (`Super+R`) e Cheatsheet (`Super+H`)
 
-![Galeria de wallpapers com miniaturas e destaque na imagem selecionada](assets/visual_trocar_wallpaper.png)
+| Launcher Rofi (`Super+R`) | Cheatsheet interativo (`Super+H`) |
+| :---: | :---: |
+| ![Launcher Rofi com pesquisa, ícones e cabeçalho com o wallpaper atual](assets/launcher_apps.png) | ![Cheatsheet interativo de atalhos do Hyprland no Kitty](assets/teclas_cheatseet.png) |
 
-### Seletor de modelos da Waybar — `Super+Shift+R`
+### Terminal e integração Matugen (Starship, `tmux` e Neovim)
 
-Alterne entre os modelos disponíveis mantendo a mesma paleta dinâmica. Veja [waybar-templetes](hypr/scripts/waybar-templetes/README.md).
+| Prompt Starship (`bracketed-segments`) | `tmux` sincronizado com o wallpaper |
+| :---: | :---: |
+| ![Prompt Starship em segmentos com colchetes e paleta dinâmica](assets/starship.png) | ![Sessão tmux com barra de status sincronizada ao Matugen](assets/tmux.png) |
 
-![Seletor de modelos da Waybar no Rofi, com opções como Abyss, Kasumi e Astral](assets/visual_trocawaybar.png)
+![Neovim sincronizado com a paleta do Matugen](assets/integracao_cores_matugen.png)
 
 ---
 
