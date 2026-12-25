@@ -30,9 +30,9 @@ case "$family" in
     *" arch "*|*" endeavouros "*|*" manjaro "*|*" garuda "*)
         command -v pacman >/dev/null
         dev_pkgs=(
-            clang nodejs npm pyright typescript typescript-language-server
-            lua-language-server neovim tree-sitter-cli tmux zellij lazygit git-cliff github-cli
-            btop tldr duf meld podman rustup rust-analyzer tk sqlitebrowser
+            clang gdb nodejs npm pyright typescript typescript-language-server
+            lua-language-server neovim ripgrep fd tree-sitter-cli tmux zellij lazygit git-cliff github-cli
+            btop tldr duf meld podman rclone unzip rustup rust-analyzer tk sqlitebrowser
             jre-openjdk pacman-contrib otf-monaspace
         )
         app_pkgs=(
@@ -51,7 +51,7 @@ case "$family" in
         command -v dnf >/dev/null
         dnf_flags=()
         (( assume_yes )) && dnf_flags+=(-y)
-        "${run[@]}" dnf install "${dnf_flags[@]}" clang clang-tools-extra nodejs npm make gcc-c++ neovim tmux gh btop tldr duf meld podman rustup rust-analyzer python3-tkinter sqlitebrowser java-latest-openjdk thunderbird chromium clamav
+        "${run[@]}" dnf install "${dnf_flags[@]}" clang clang-tools-extra gdb nodejs npm make gcc-c++ neovim ripgrep fd-find tmux gh btop tldr duf meld podman rclone unzip rustup rust-analyzer python3-tkinter sqlitebrowser java-latest-openjdk thunderbird chromium clamav
         echo 'Aviso: no Fedora, instale separadamente TypeScript/Pyright/lua-language-server, Lazygit, git-cliff, Zellij, otf-monaspace, Bitwarden, Obsidian e Spotify caso utilize.'
         ;;
     *) echo "Distribuição não suportada: ${ID:-desconhecida}. Use Fedora ou família Arch." >&2; exit 1 ;;

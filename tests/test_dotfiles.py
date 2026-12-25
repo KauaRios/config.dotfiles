@@ -415,6 +415,16 @@ class InstallCoreTests(unittest.TestCase):
         for folder in CORE_FOLDERS:
             self.assertTrue((self.config / folder).is_symlink())
 
+    def test_links_only_works_without_wallpapers_in_repo(self):
+        for folder in (*DESKTOP_ONLY_FOLDERS, 'wallpapers'):
+            (self.repo / folder).rmdir()
+        result = self.install_core('--links-only')
+        for folder in ('kitty', 'fastfetch', 'tmux'):
+            self.assertTrue((self.config / folder).is_symlink(), folder)
+        self.assertFalse((self.config / 'wallpapers').exists())
+        self.assertFalse((self.config / 'wallpapers').is_symlink())
+        self.assertIn('ausente neste clone', result.stdout)
+
     def test_links_only_backs_up_existing_and_is_idempotent(self):
         (self.config / 'kitty').mkdir()
         (self.config / 'kitty/old.conf').write_text('keep me')
@@ -470,8 +480,15 @@ class InstallCoreTests(unittest.TestCase):
         self.install_core('--dry-run', ok=False)
         self.install_core('--links-only')
 
-        (self.repo / 'wallpapers').rmdir()
+        shutil.rmtree(self.repo / 'kitty')
         self.install_core('--links-only', ok=False)
+
+    def test_core_and_extra_package_lists_include_essentials(self):
+        core_text = (ROOT / 'install-core.sh').read_text(encoding='utf-8')
+        extra_text = (ROOT / 'install-extra.sh').read_text(encoding='utf-8')
+        self.assertIn('wl-clipboard', core_text)
+        for pkg in ('ripgrep', 'fd', 'fd-find', 'gdb', 'rclone', 'unzip', 'otf-monaspace'):
+            self.assertIn(pkg, extra_text)
 
     def test_full_core_yes_links_before_extra_and_handles_chsh_failure(self):
         """Com --yes, cria os links antes de install-extra.sh, propaga confirmações e tolera falha do chsh."""

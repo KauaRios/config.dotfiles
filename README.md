@@ -46,25 +46,39 @@ Suporta **família Arch** (EndeavourOS, Arch, Manjaro, Garuda) e **Fedora tradic
 
 Para instalar tudo de uma vez em outra interface gráfica (ex.: **GNOME**) no **Arch/EndeavourOS** ou **Fedora tradicional**, sem puxar Hyprland, Waybar, Rofi ou Mako:
 
+#### Clone enxuto (recomendado — sem baixar Hyprland, cursores ou assets)
+
+Se você não vai usar Hyprland nessa máquina e quer manter `~/config.dotfiles` minúsculo (sem baixar `hypr/`, `waybar/`, `icons/` nem `assets/`), clone com **partial clone + sparse-checkout**:
+
 ```bash
+git clone --filter=blob:none --sparse https://github.com/KauaRios/config.dotfiles.git ~/config.dotfiles
 cd ~/config.dotfiles
+git sparse-checkout set kitty fastfetch tmux starship fish lazygit
+
+# Opcional: inclua também wallpapers (~91 MB) e/ou scripts (instalador do Zen Browser no Arch)
+# git sparse-checkout add wallpapers scripts
+```
+
+Depois execute o instalador do Core (funciona tanto no clone enxuto quanto no clone completo):
+
+```bash
 ./install-core.sh --dry-run   # opcional: simula tudo antes de aplicar
 ./install-core.sh
 ```
 
 O `install-core.sh` avisa previamente e executa tudo em sequência:
-1. Instala as dependências essenciais do Core (`kitty`, `fish`, `tmux`, `fastfetch`, `procps-ng`, fontes e `git`/`python`; no Arch também `starship` e `shader-slang`).
-2. Cria os symlinks do Core em `${XDG_CONFIG_HOME:-~/.config}` para `kitty`, `fastfetch`, `tmux`, `wallpapers`, `starship.toml`, `fish/config.fish` e `lazygit/config.yml` (inicializando `kitty/shader.conf` conforme a disponibilidade de `slangc`).
-3. Executa `install-extra.sh` para instalar suas ferramentas de dev e apps pessoais (`neovim`, `gh`, `podman`, `clang`, LSPs, `otf-monaspace`, `lazygit`, `obsidian`, `bitwarden`, etc.) e define o Fish como shell padrão.
-4. Sinaliza o caminho da pasta de wallpapers (`~/.config/wallpapers`), pois fora do Hyprland a escolha/aplicação do papel de parede deve ser feita manualmente pelo usuário nas configurações do sistema (ex.: Configurações do GNOME).
+1. Instala as dependências essenciais do Core (`kitty`, `fish`, `tmux`, `fastfetch`, `wl-clipboard`, `procps-ng`, fontes e `git`/`python`; no Arch também `starship` e `shader-slang`).
+2. Cria os symlinks do Core em `${XDG_CONFIG_HOME:-~/.config}` para `kitty`, `fastfetch`, `tmux`, `starship.toml`, `fish/config.fish` e `lazygit/config.yml` (inicializando `kitty/shader.conf` conforme a disponibilidade de `slangc`), além de `wallpapers` automaticamente caso a pasta exista no clone.
+3. Executa `install-extra.sh` para instalar suas ferramentas de dev e apps pessoais (`neovim`, `clang`, `gdb`, `ripgrep`, `fd`, `gh`, `podman`, LSPs, `otf-monaspace`, `lazygit`, `obsidian`, `bitwarden`, etc.) e define o Fish como shell padrão.
+4. Quando `wallpapers/` está presente, sinaliza o caminho `~/.config/wallpapers` para aplicação manual nas configurações do sistema (ex.: Configurações do GNOME).
 
 ### Outras distribuições Linux (Debian, Ubuntu)
 
 Os instaladores automáticos de pacotes (`install-deps.sh`, `install-extra.sh` e o modo completo do `install-core.sh`) oferecem suporte oficial apenas para **família Arch** e **Fedora tradicional**.
 
-Em outras distribuições Linux (como **Debian / Ubuntu**), instale os pacotes equivalentes manualmente e rode `./install-core.sh --links-only` para criar apenas os symlinks do Core e receber o aviso da pasta de wallpapers:
+Em outras distribuições Linux (como **Debian / Ubuntu**), instale os pacotes equivalentes manualmente e rode `./install-core.sh --links-only` para criar apenas os symlinks do Core e receber o aviso da pasta de wallpapers (se presente):
 
-- **Debian / Ubuntu (`apt`):** `sudo apt install kitty fish tmux git fastfetch curl fonts-dejavu fonts-noto fonts-noto-color-emoji` + instale [`starship`](https://starship.rs) e [`lazygit`](https://github.com/jesseduffield/lazygit) (além de `neovim`, `gh` e LSPs que utilizar).
+- **Debian / Ubuntu (`apt`):** `sudo apt install kitty fish tmux wl-clipboard git fastfetch ripgrep fd-find gdb curl fonts-dejavu fonts-noto fonts-noto-color-emoji` + instale [`starship`](https://starship.rs) e [`lazygit`](https://github.com/jesseduffield/lazygit) (além de `neovim`, `gh` e LSPs que utilizar).
   - **Requisitos:** `custom_shaders` em `kitty/kitty.conf` exige **Kitty ≥ 0.49** (em versões mais antigas do Debian/Ubuntu LTS, comente ou deixe `kitty/shader.conf` com `cursor_trail 0` sem shaders). O atalho de modo Vi do Fish foi mantido compatível com Fish 3.x e 4.x (`\cc`).
 - Depois, no diretório `config.dotfiles`:
 
@@ -91,12 +105,12 @@ cd ~/config.dotfiles
 
 ### O que cada script faz
 
-- **`install-core.sh`:** instalador único do modo **Core** (sem Hyprland) que combina dependências essenciais (Arch/Fedora), `install-extra.sh` e symlinks de `kitty`, `fastfetch`, `tmux`, `wallpapers`, `starship.toml`, `fish/config.fish` e `lazygit/config.yml` (aceita `--links-only`, `--dry-run` e `--yes`).
+- **`install-core.sh`:** instalador único do modo **Core** (sem Hyprland) que combina dependências essenciais (Arch/Fedora, incluindo `wl-clipboard`), `install-extra.sh` e symlinks de `kitty`, `fastfetch`, `tmux`, `starship.toml`, `fish/config.fish`, `lazygit/config.yml` e `wallpapers` (opcional, linkado se existir no clone) — aceita `--links-only`, `--dry-run` e `--yes`.
 
 - **`install-deps.sh`:** instala apenas as dependências do ambiente gráfico e temas (Hyprland, Waybar, Rofi, Kitty + `shader-slang`, Fish, Starship, Matugen, Cava, Fastfetch, Python 3 + PyGObject/`python-cairo`/`librsvg`, fontes DejaVu/Noto e utilitários Wayland) e define o Fish como shell padrão.
   - No **Arch/EndeavourOS**, instala o `zen-browser-bin` via AUR somente após exibir o `PKGBUILD` completo e exigir confirmação explícita digitando `CONFIO` (sem helper AUR automático).
   - No **Fedora**, habilita o COPR `nett00n/hyprland` mediante confirmação do DNF; instale o Zen Browser separadamente pelo [guia oficial](https://docs.zen-browser.app/guides/install-linux).
-- **`install-extra.sh` *(opcional)*:** instala ferramentas pessoais de desenvolvimento (`neovim`, `clang`, `pyright`, `typescript-language-server`, `rust-analyzer`, `lua-language-server`, `tmux`, `zellij`, `lazygit`, `git-cliff`, `github-cli`, `podman`, `otf-monaspace`, `pacman-contrib`, etc.) e apps do dia a dia (`obsidian`, `bitwarden`, `spotify-launcher`, `thunderbird`, `chromium`, `clamav`). Minha configuração do Neovim fica no repositório separado [config.nvim](https://github.com/KauaRios/config.nvim).
+- **`install-extra.sh` *(opcional)*:** instala ferramentas pessoais de desenvolvimento (`neovim`, `clang`, `gdb`, `ripgrep`, `fd`, `pyright`, `typescript-language-server`, `rust-analyzer`, `lua-language-server`, `tmux`, `zellij`, `lazygit`, `git-cliff`, `github-cli`, `podman`, `otf-monaspace`, `pacman-contrib`, etc.) e apps do dia a dia (`obsidian`, `bitwarden`, `spotify-launcher`, `thunderbird`, `chromium`, `clamav`). Minha configuração do Neovim fica no repositório separado [config.nvim](https://github.com/KauaRios/config.nvim).
 - **`install.sh`:** cria symlinks idempotentes em `${XDG_CONFIG_HOME:-~/.config}` para `hypr`, `waybar`, `rofi`, `wofi`, `mako`, `wallpapers`, `qt6ct`, `kitty`, `fastfetch`, `tmux`, `starship.toml`, `fish/config.fish` e `lazygit/config.yml`, além dos temas em `icons/*` para `${XDG_DATA_HOME:-~/.local/share}/icons`.
   - Preserva arquivos locais do Fish (`fish_variables`), estado local do Lazygit (`state.yml`) e configurações do KDE.
   - Qualquer configuração pré-existente é movida para `~/.config/dot-backup.XXXXXXXX` (nada é apagado). Não mova o diretório `config.dotfiles` após instalar.

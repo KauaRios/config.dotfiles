@@ -28,9 +28,9 @@ Uso: ./install-core.sh [--links-only] [--dry-run] [--yes]
 
 Sem flags:
   Exibe o resumo e instala de uma vez (no Arch ou Fedora tradicional):
-  1. Dependências essenciais do Core (kitty, fish, tmux, fastfetch, procps-ng, fontes, git/python; no Arch também starship e shader-slang)
-  2. Symlinks do Core em $XDG_CONFIG_HOME (kitty, fastfetch, tmux, wallpapers, starship.toml, fish/config.fish, lazygit/config.yml)
-  3. Ferramentas extras e apps pessoais (./install-extra.sh: neovim, gh, LSPs, podman; no Arch também lazygit e otf-monaspace)
+  1. Dependências essenciais do Core (kitty, fish, tmux, fastfetch, wl-clipboard, procps-ng, fontes, git/python; no Arch também starship e shader-slang)
+  2. Symlinks do Core em $XDG_CONFIG_HOME (kitty, fastfetch, tmux, starship.toml, fish/config.fish, lazygit/config.yml e wallpapers se presente)
+  3. Ferramentas extras e apps pessoais (./install-extra.sh: neovim, clang, gdb, ripgrep, fd, gh, LSPs, podman; no Arch também lazygit e otf-monaspace)
 
 Opções:
   --links-only  Cria apenas os symlinks do Core (ideal para Debian/Ubuntu após instalar pacotes)
@@ -65,10 +65,14 @@ for arg in "$@"; do
     esac
 done
 
-core_folders=(kitty fastfetch tmux wallpapers)
+core_folders=(kitty fastfetch tmux)
 for name in "${core_folders[@]}"; do
     [[ -d $root/$name ]] || { echo "Pasta de origem ausente: $root/$name" >&2; exit 1; }
 done
+has_wallpapers=0
+if [[ -d $root/wallpapers ]]; then
+    has_wallpapers=1
+fi
 [[ -f $root/starship/starship.toml ]] || { echo "Arquivo ausente: $root/starship/starship.toml" >&2; exit 1; }
 [[ -f $root/fish/config.fish ]] || { echo "Arquivo ausente: $root/fish/config.fish" >&2; exit 1; }
 [[ -f $root/lazygit/config.yml ]] || { echo "Arquivo ausente: $root/lazygit/config.yml" >&2; exit 1; }
@@ -78,13 +82,17 @@ if (( links_only == 0 )); then
 fi
 
 print_plan() {
+    local wallpaper_note='wallpapers (opcional: presente, será linkada)'
+    if (( has_wallpapers == 0 )); then
+        wallpaper_note='wallpapers ausente neste clone (pulada)'
+    fi
     cat <<EOF
 === Instalação Core (sem Hyprland) ===
 Este script vai executar tudo de uma vez:
-  1. Dependências essenciais do Core: kitty, fish, tmux, fastfetch, procps-ng, fontes e git/python (no Arch também starship e shader-slang)
-  2. Links simbólicos em $config: kitty, fastfetch, tmux, wallpapers, starship.toml, fish/config.fish e lazygit/config.yml
+  1. Dependências essenciais do Core: kitty, fish, tmux, fastfetch, wl-clipboard, procps-ng, fontes e git/python (no Arch também starship e shader-slang)
+  2. Links simbólicos em $config: kitty, fastfetch, tmux, starship.toml, fish/config.fish, lazygit/config.yml ($wallpaper_note)
      (sem hypr, waybar, rofi, wofi, mako, qt6ct ou temas de cursor)
-  3. Extras e apps pessoais (via install-extra.sh): neovim, clang, gh, podman, LSPs e apps (no Fedora, starship/slangc/lazygit/otf-monaspace têm aviso à parte)
+  3. Extras e apps pessoais (via install-extra.sh): neovim, clang, gdb, ripgrep, fd, gh, podman, LSPs e apps (no Fedora, starship/slangc/lazygit/otf-monaspace têm aviso à parte)
 EOF
 }
 
@@ -103,7 +111,7 @@ install_core_packages() {
         *" arch "*|*" endeavouros "*|*" manjaro "*|*" garuda "*)
             command -v pacman >/dev/null || { echo 'pacman não encontrado.' >&2; exit 1; }
             local arch_pkgs=(
-                kitty fastfetch fish tmux starship shader-slang procps-ng
+                kitty fastfetch fish tmux starship shader-slang wl-clipboard procps-ng
                 ttf-dejavu noto-fonts noto-fonts-cjk noto-fonts-emoji noto-fonts-extra
                 python git base-devel
             )
@@ -122,7 +130,7 @@ install_core_packages() {
             fi
             command -v dnf >/dev/null || { echo 'dnf não encontrado.' >&2; exit 1; }
             local fedora_pkgs=(
-                kitty fastfetch fish tmux procps-ng
+                kitty fastfetch fish tmux wl-clipboard procps-ng
                 dejavu-sans-mono-fonts google-noto-sans-fonts google-noto-sans-cjk-fonts google-noto-emoji-color-fonts
                 python3 git
             )
@@ -227,6 +235,9 @@ ensure_shader_conf
 for name in "${core_folders[@]}"; do
     link_item "$root/$name" "$config/$name" "$name" "$name"
 done
+if (( has_wallpapers )); then
+    link_item "$root/wallpapers" "$config/wallpapers" 'wallpapers' 'wallpapers'
+fi
 link_item "$root/starship/starship.toml" "$config/starship.toml" 'starship.toml' 'starship.toml'
 link_item "$root/fish/config.fish" "$config/fish/config.fish" 'fish/config.fish' 'fish/config.fish'
 link_item "$root/lazygit/config.yml" "$config/lazygit/config.yml" 'lazygit/config.yml' 'lazygit/config.yml'
@@ -243,8 +254,12 @@ if (( links_only == 0 )); then
 fi
 
 echo
-echo "Wallpapers disponíveis em: $config/wallpapers"
-echo 'Aviso: fora do Hyprland (ex.: GNOME ou KDE), aplique o papel de parede manualmente nas configurações do sistema.'
+if (( has_wallpapers )); then
+    echo "Wallpapers disponíveis em: $config/wallpapers"
+    echo 'Aviso: fora do Hyprland (ex.: GNOME ou KDE), aplique o papel de parede manualmente nas configurações do sistema.'
+else
+    echo 'Nota: pasta wallpapers/ ausente neste clone (ex.: sparse-checkout); nenhum link de wallpapers foi criado.'
+fi
 if [[ ! -e $config/nvim ]]; then
     echo "Nota: suas configurações do Neovim ficam no repositório separado config.nvim (clone em $config/nvim se ainda não instalou)."
 fi
