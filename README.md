@@ -53,19 +53,19 @@ cd ~/config.dotfiles
 ```
 
 O `install-core.sh` avisa previamente e executa tudo em sequência:
-1. Instala as dependências essenciais do Core (`kitty`, `fish`, `starship`, `tmux`, `fastfetch`, `shader-slang`/`slangc`, fontes e `git`/`python`) e define o Fish como shell padrão.
-2. Executa `install-extra.sh` para instalar suas ferramentas de dev e apps pessoais (`neovim`, `lazygit`, `gh`, `podman`, `clang`, LSPs, `otf-monaspace`, `obsidian`, `bitwarden`, etc.).
-3. Cria os symlinks do Core em `${XDG_CONFIG_HOME:-~/.config}` para `kitty`, `fastfetch`, `tmux`, `wallpapers`, `starship.toml`, `fish/config.fish` e `lazygit/config.yml`.
+1. Instala as dependências essenciais do Core (`kitty`, `fish`, `tmux`, `fastfetch`, `procps-ng`, fontes e `git`/`python`; no Arch também `starship` e `shader-slang`).
+2. Cria os symlinks do Core em `${XDG_CONFIG_HOME:-~/.config}` para `kitty`, `fastfetch`, `tmux`, `wallpapers`, `starship.toml`, `fish/config.fish` e `lazygit/config.yml` (inicializando `kitty/shader.conf` conforme a disponibilidade de `slangc`).
+3. Executa `install-extra.sh` para instalar suas ferramentas de dev e apps pessoais (`neovim`, `gh`, `podman`, `clang`, LSPs, `otf-monaspace`, `lazygit`, `obsidian`, `bitwarden`, etc.) e define o Fish como shell padrão.
 4. Sinaliza o caminho da pasta de wallpapers (`~/.config/wallpapers`), pois fora do Hyprland a escolha/aplicação do papel de parede deve ser feita manualmente pelo usuário nas configurações do sistema (ex.: Configurações do GNOME).
 
-### Outros sistemas operacionais / distros (Debian, Ubuntu, macOS)
+### Outras distribuições Linux (Debian, Ubuntu)
 
 Os instaladores automáticos de pacotes (`install-deps.sh`, `install-extra.sh` e o modo completo do `install-core.sh`) oferecem suporte oficial apenas para **família Arch** e **Fedora tradicional**.
 
-Em outras bases (como **Debian / Ubuntu** ou **macOS**), instale os pacotes equivalentes manualmente e rode `./install-core.sh --links-only` para criar apenas os symlinks do Core e receber o aviso da pasta de wallpapers:
+Em outras distribuições Linux (como **Debian / Ubuntu**), instale os pacotes equivalentes manualmente e rode `./install-core.sh --links-only` para criar apenas os symlinks do Core e receber o aviso da pasta de wallpapers:
 
 - **Debian / Ubuntu (`apt`):** `sudo apt install kitty fish tmux git fastfetch curl fonts-dejavu fonts-noto fonts-noto-color-emoji` + instale [`starship`](https://starship.rs) e [`lazygit`](https://github.com/jesseduffield/lazygit) (além de `neovim`, `gh` e LSPs que utilizar).
-- **macOS (`brew`):** `brew install kitty fish starship tmux fastfetch lazygit neovim gh` + fonte `font-monaspace`.
+  - **Requisitos:** `custom_shaders` em `kitty/kitty.conf` exige **Kitty ≥ 0.49** (em versões mais antigas do Debian/Ubuntu LTS, comente ou deixe `kitty/shader.conf` com `cursor_trail 0` sem shaders). O atalho de modo Vi do Fish foi mantido compatível com Fish 3.x e 4.x (`\cc`).
 - Depois, no diretório `config.dotfiles`:
 
 ```bash
@@ -93,7 +93,7 @@ cd ~/config.dotfiles
 
 - **`install-core.sh`:** instalador único do modo **Core** (sem Hyprland) que combina dependências essenciais (Arch/Fedora), `install-extra.sh` e symlinks de `kitty`, `fastfetch`, `tmux`, `wallpapers`, `starship.toml`, `fish/config.fish` e `lazygit/config.yml` (aceita `--links-only`, `--dry-run` e `--yes`).
 
-- **`install-deps.sh`:** instala apenas as dependências do ambiente gráfico e temas (Hyprland, Waybar, Rofi, Kitty + `shader-slang`, Fish, Starship, Matugen, Cava, Fastfetch, Python 3 + PyGObject/`librsvg`, fontes DejaVu/Noto e utilitários Wayland) e define o Fish como shell padrão.
+- **`install-deps.sh`:** instala apenas as dependências do ambiente gráfico e temas (Hyprland, Waybar, Rofi, Kitty + `shader-slang`, Fish, Starship, Matugen, Cava, Fastfetch, Python 3 + PyGObject/`python-cairo`/`librsvg`, fontes DejaVu/Noto e utilitários Wayland) e define o Fish como shell padrão.
   - No **Arch/EndeavourOS**, instala o `zen-browser-bin` via AUR somente após exibir o `PKGBUILD` completo e exigir confirmação explícita digitando `CONFIO` (sem helper AUR automático).
   - No **Fedora**, habilita o COPR `nett00n/hyprland` mediante confirmação do DNF; instale o Zen Browser separadamente pelo [guia oficial](https://docs.zen-browser.app/guides/install-linux).
 - **`install-extra.sh` *(opcional)*:** instala ferramentas pessoais de desenvolvimento (`neovim`, `clang`, `pyright`, `typescript-language-server`, `rust-analyzer`, `lua-language-server`, `tmux`, `zellij`, `lazygit`, `git-cliff`, `github-cli`, `podman`, `otf-monaspace`, `pacman-contrib`, etc.) e apps do dia a dia (`obsidian`, `bitwarden`, `spotify-launcher`, `thunderbird`, `chromium`, `clamav`). Minha configuração do Neovim fica no repositório separado [config.nvim](https://github.com/KauaRios/config.nvim).
@@ -178,7 +178,7 @@ python3 ~/.config/hypr/scripts/cursor.py
 ### Aparência dos aplicativos (GTK, Qt e Zen Browser)
 
 - **GTK / Qt6:** GTK usa `Adwaita:dark` (`color-scheme=prefer-dark`) e Qt6 usa `qt6ct` com paleta `darker` apenas na sessão Hyprland (sem sobrescrever `kdeglobals`). Se o Dolphin abrir claro, selecione **Configurações → Esquema de cores → Breeze Dark**.
-- **Zen Browser:** para usar Flatpak em vez da instalação nativa, ajuste `zen-browser` para `flatpak run app.zen_browser.zen` em `hypr/lua/programs.lua`, `hypr/lua/variables.lua` e no template Kasumi. Para associar links HTTP/HTTPS na instalação nativa:
+- **Zen Browser:** para usar Flatpak em vez da instalação nativa, ajuste `zen-browser` para `flatpak run app.zen_browser.zen` em `hypr/lua/programs.lua`, `hypr/lua/variables.lua` e em [hypr/scripts/waybar-templetes/kasumi/config](hypr/scripts/waybar-templetes/kasumi/config). Para associar links HTTP/HTTPS na instalação nativa:
 
 ```bash
 xdg-mime default zen.desktop x-scheme-handler/http x-scheme-handler/https text/html application/xhtml+xml
@@ -233,7 +233,7 @@ sudo systemctl enable --now paccache.timer
 ## Créditos
 
 - O tema do seletor de wallpapers (`rofi/wallpapers.rasi`) foi adaptado de [di0gosilva/hyprland-dotfiles](https://github.com/di0gosilva/hyprland-dotfiles), com integração às cores dinâmicas destas dotfiles.
-- O prompt do Starship (`starship/starship.toml` e `hypr/scripts/theme-templates/starship.toml`) foi adaptado do preset oficial [`gruvbox-rainbow`](https://starship.rs/presets/gruvbox-rainbow) do projeto [Starship](https://starship.rs) (licença ISC), com paleta dinâmica derivada do wallpaper via Matugen.
+- O prompt do Starship (`starship/starship.toml` e `hypr/scripts/theme-templates/starship.toml`) foi adaptado do preset oficial [`bracketed-segments`](https://starship.rs/presets/bracketed-segments) do projeto [Starship](https://starship.rs) (licença ISC), com paleta dinâmica derivada do wallpaper via Matugen.
 - **Cursor dinâmico (`Matugen-Cursor` — `hypr/scripts/cursor.py`):**
   - **Ideia, direção, requisitos de segurança (código 100% auditável sem binários externos) e validação:** [Kauã Rios (`@KauaRios`)](https://github.com/KauaRios).
   - **Design vetorial (SVGs criados do zero) e implementação do gerador `Xcur` em Python:** **Gemini Neon**.

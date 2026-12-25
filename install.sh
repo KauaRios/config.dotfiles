@@ -17,8 +17,13 @@ case "$root/" in "$data/"*)
     echo 'Mantenha o repositório fora da pasta de destino de dados.' >&2
     exit 1
 esac
-mode=${1:-}
-[[ $# -le 1 && ( -z $mode || $mode = --dry-run ) ]] || { echo 'Uso: ./install.sh [--dry-run]'; exit 1; }
+mode=
+if (( $# == 1 )) && [[ $1 = --dry-run ]]; then
+    mode=--dry-run
+elif (( $# != 0 )); then
+    echo 'Uso: ./install.sh [--dry-run]' >&2
+    exit 1
+fi
 folders=(hypr waybar rofi wofi mako wallpapers qt6ct kitty fastfetch tmux)
 for name in "${folders[@]}"; do [[ -d $root/$name ]] || exit 1; done
 [[ -d $root/icons ]] || exit 1
@@ -107,4 +112,16 @@ else
     fi
     ln -s -- "$src" "$dst"
     echo 'Instalado: lazygit/config.yml'
+fi
+if [[ $mode != --dry-run ]]; then
+    if [[ ! -e $root/rofi/header-image.rasi ]]; then
+        printf '/* Cabeçalho padrão antes da seleção de wallpaper. */\n' > "$root/rofi/header-image.rasi"
+    fi
+    if [[ ! -e $root/kitty/shader.conf ]]; then
+        if command -v slangc >/dev/null 2>&1; then
+            printf 'cursor_trail 1\ncustom_shaders cursor-lightning-matugen\n' > "$root/kitty/shader.conf"
+        else
+            printf 'cursor_trail 0\n' > "$root/kitty/shader.conf"
+        fi
+    fi
 fi

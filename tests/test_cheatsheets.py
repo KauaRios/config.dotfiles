@@ -41,3 +41,9 @@ assert(seen["SUPER + mouse:272"] == "Arrastar janela")
 '''
         subprocess.run(['lua', '-', str(ROOT)], input=harness, text=True,
                        check=True, capture_output=True, timeout=10)
+
+    def test_cheat_sheet_matches_keybinds_updates(self):
+        text = (ROOT / 'hypr/scripts/cheat_sheet.lua').read_text()
+        self.assertNotIn('SUPER + Setas', text)
+        self.assertIn('SUPER + SPACE', text)
+        self.assertIn('SUPER + Escape', text)

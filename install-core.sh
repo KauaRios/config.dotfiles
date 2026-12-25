@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Instalador único do ambiente Core (sem Hyprland):
-# instala dependências essenciais, extras pessoais (install-extra.sh) e symlinks do Core.
+# instala dependências essenciais, cria os symlinks do Core e instala extras pessoais (install-extra.sh).
 set -euo pipefail
 
 if (( EUID == 0 )); then
@@ -28,14 +28,14 @@ Uso: ./install-core.sh [--links-only] [--dry-run] [--yes]
 
 Sem flags:
   Exibe o resumo e instala de uma vez (no Arch ou Fedora tradicional):
-  1. Dependências essenciais do Core (kitty, fish, starship, tmux, fastfetch, fontes)
-  2. Ferramentas extras e apps pessoais (./install-extra.sh: neovim, lazygit, gh, LSPs, etc.)
-  3. Symlinks do Core em $XDG_CONFIG_HOME (kitty, fastfetch, tmux, wallpapers, starship.toml, fish/config.fish, lazygit/config.yml)
+  1. Dependências essenciais do Core (kitty, fish, tmux, fastfetch, procps-ng, fontes, git/python; no Arch também starship e shader-slang)
+  2. Symlinks do Core em $XDG_CONFIG_HOME (kitty, fastfetch, tmux, wallpapers, starship.toml, fish/config.fish, lazygit/config.yml)
+  3. Ferramentas extras e apps pessoais (./install-extra.sh: neovim, gh, LSPs, podman; no Arch também lazygit e otf-monaspace)
 
 Opções:
-  --links-only  Cria apenas os symlinks do Core (ideal para Debian/Ubuntu/macOS após instalar pacotes)
+  --links-only  Cria apenas os symlinks do Core (ideal para Debian/Ubuntu após instalar pacotes)
   --dry-run     Mostra o que seria instalado e linkado sem alterar o sistema
-  -y, --yes     Não pede confirmação antes de instalar pacotes e extras
+  -y, --yes     Confirma automaticamente os prompts (passa --noconfirm / -y aos gerenciadores)
   -h, --help    Exibe esta ajuda
 EOF
 }
@@ -81,10 +81,10 @@ print_plan() {
     cat <<EOF
 === Instalação Core (sem Hyprland) ===
 Este script vai executar tudo de uma vez:
-  1. Dependências essenciais do Core: kitty, fish, starship, tmux, fastfetch, shader-slang, fontes e git/python
-  2. Extras e apps pessoais (via install-extra.sh): neovim, clang, LSPs, lazygit, git-cliff, gh, podman, otf-monaspace e apps
-  3. Links simbólicos em $config: kitty, fastfetch, tmux, wallpapers, starship.toml, fish/config.fish e lazygit/config.yml
+  1. Dependências essenciais do Core: kitty, fish, tmux, fastfetch, procps-ng, fontes e git/python (no Arch também starship e shader-slang)
+  2. Links simbólicos em $config: kitty, fastfetch, tmux, wallpapers, starship.toml, fish/config.fish e lazygit/config.yml
      (sem hypr, waybar, rofi, wofi, mako, qt6ct ou temas de cursor)
+  3. Extras e apps pessoais (via install-extra.sh): neovim, clang, gh, podman, LSPs e apps (no Fedora, starship/slangc/lazygit/otf-monaspace têm aviso à parte)
 EOF
 }
 
@@ -103,14 +103,16 @@ install_core_packages() {
         *" arch "*|*" endeavouros "*|*" manjaro "*|*" garuda "*)
             command -v pacman >/dev/null || { echo 'pacman não encontrado.' >&2; exit 1; }
             local arch_pkgs=(
-                kitty fastfetch fish tmux starship shader-slang
+                kitty fastfetch fish tmux starship shader-slang procps-ng
                 ttf-dejavu noto-fonts noto-fonts-cjk noto-fonts-emoji noto-fonts-extra
                 python git base-devel
             )
+            local pacman_flags=(--needed)
+            (( assume_yes )) && pacman_flags+=(--noconfirm)
             if (( dry_run )); then
-                echo "[dry-run] sudo pacman -Syu --needed ${arch_pkgs[*]}"
+                echo "[dry-run] sudo pacman -Syu ${pacman_flags[*]} ${arch_pkgs[*]}"
             else
-                "${run[@]}" pacman -Syu --needed "${arch_pkgs[@]}"
+                "${run[@]}" pacman -Syu "${pacman_flags[@]}" "${arch_pkgs[@]}"
             fi
             ;;
         *" fedora "*)
@@ -120,14 +122,16 @@ install_core_packages() {
             fi
             command -v dnf >/dev/null || { echo 'dnf não encontrado.' >&2; exit 1; }
             local fedora_pkgs=(
-                kitty fastfetch fish tmux
+                kitty fastfetch fish tmux procps-ng
                 dejavu-sans-mono-fonts google-noto-sans-fonts google-noto-sans-cjk-fonts google-noto-emoji-color-fonts
                 python3 git
             )
+            local dnf_flags=()
+            (( assume_yes )) && dnf_flags+=(-y)
             if (( dry_run )); then
-                echo "[dry-run] sudo dnf install ${fedora_pkgs[*]}"
+                echo "[dry-run] sudo dnf install ${dnf_flags[*]} ${fedora_pkgs[*]}"
             else
-                "${run[@]}" dnf install "${fedora_pkgs[@]}"
+                "${run[@]}" dnf install "${dnf_flags[@]}" "${fedora_pkgs[@]}"
                 if ! command -v slangc >/dev/null 2>&1; then
                     echo 'Aviso: instale shader-slang (slangc) separadamente para usar o shader de cursor do Kitty.'
                 fi
@@ -145,18 +149,38 @@ install_core_packages() {
 }
 
 set_default_fish() {
-    local fish_bin current_shell
+    local fish_bin current_shell target_user
     if (( dry_run )); then
         echo '[dry-run] Verificaria/definiria Fish como shell padrão (chsh -s).'
         return 0
     fi
     if fish_bin=$(command -v fish) && grep -Fxq "$fish_bin" /etc/shells; then
-        current_shell=$(getent passwd "$USER" | cut -d: -f7 || true)
+        target_user=${USER:-$(id -un)}
+        current_shell=$(getent passwd "$target_user" | cut -d: -f7 || true)
         if [[ $current_shell != "$fish_bin" ]]; then
             echo "Definindo Fish ($fish_bin) como shell padrão..."
-            chsh -s "$fish_bin"
-            echo 'Shell padrão atualizado para Fish (passará a valer no próximo login).'
+            if sudo chsh -s "$fish_bin" "$target_user"; then
+                echo 'Shell padrão atualizado para Fish (passará a valer no próximo login).'
+            else
+                echo "Aviso: não foi possível definir Fish automaticamente; execute 'chsh -s $fish_bin'." >&2
+            fi
         fi
+    fi
+}
+
+ensure_shader_conf() {
+    local shader_file="$root/kitty/shader.conf"
+    if [[ -e $shader_file ]]; then
+        return 0
+    fi
+    if (( dry_run )); then
+        echo "[dry-run] Inicializaria $shader_file conforme disponibilidade de slangc."
+        return 0
+    fi
+    if command -v slangc >/dev/null 2>&1; then
+        printf 'cursor_trail 1\ncustom_shaders cursor-lightning-matugen\n' > "$shader_file"
+    else
+        printf 'cursor_trail 0\n' > "$shader_file"
     fi
 }
 
@@ -189,20 +213,16 @@ link_item() {
 if (( links_only == 0 )); then
     print_plan
     if (( dry_run == 0 && assume_yes == 0 )); then
-        read -r -p 'Deseja continuar e instalar dependências + extras + links do Core? [s/N] ' reply
+        read -r -p 'Deseja continuar e instalar dependências + links do Core + extras? [s/N] ' reply
         case "$reply" in
             [sSyY]|[sS][iI][mM]|[yY][eE][sS]) ;;
             *) echo 'Instalação cancelada.'; exit 0 ;;
         esac
     fi
     install_core_packages
-    if (( dry_run )); then
-        echo "[dry-run] bash $root/install-extra.sh"
-    else
-        bash "$root/install-extra.sh"
-    fi
-    set_default_fish
 fi
+
+ensure_shader_conf
 
 for name in "${core_folders[@]}"; do
     link_item "$root/$name" "$config/$name" "$name" "$name"
@@ -210,6 +230,17 @@ done
 link_item "$root/starship/starship.toml" "$config/starship.toml" 'starship.toml' 'starship.toml'
 link_item "$root/fish/config.fish" "$config/fish/config.fish" 'fish/config.fish' 'fish/config.fish'
 link_item "$root/lazygit/config.yml" "$config/lazygit/config.yml" 'lazygit/config.yml' 'lazygit/config.yml'
+
+if (( links_only == 0 )); then
+    extra_args=()
+    (( assume_yes )) && extra_args+=(--yes)
+    if (( dry_run )); then
+        echo "[dry-run] bash $root/install-extra.sh ${extra_args[*]}"
+    else
+        bash "$root/install-extra.sh" "${extra_args[@]}"
+    fi
+    set_default_fish
+fi
 
 echo
 echo "Wallpapers disponíveis em: $config/wallpapers"

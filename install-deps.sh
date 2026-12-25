@@ -5,6 +5,8 @@ if (( EUID == 0 )); then
     exit 1
 fi
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
+[[ -r /etc/os-release ]] || { echo 'Não foi possível ler /etc/os-release.' >&2; exit 1; }
+# shellcheck source=/dev/null
 source /etc/os-release
 family=" ${ID:-} ${ID_LIKE:-} "
 common=(power-profiles-daemon hyprland waybar kitty dolphin mako swaybg hyprlock grim slurp wl-clipboard brightnessctl playerctl wireplumber pavucontrol xdg-desktop-portal-hyprland xdg-desktop-portal-gtk hyprpolkitagent wofi qt6ct gsettings-desktop-schemas matugen cava fastfetch fish)
@@ -13,8 +15,10 @@ run=(sudo)
 case "$family" in
     *" arch "*|*" endeavouros "*|*" manjaro "*|*" garuda "*)
         command -v pacman >/dev/null
-        "${run[@]}" pacman -Syu --needed "${common[@]}" "$rofi_pkg" shader-slang starship pipewire pipewire-pulse ttf-dejavu noto-fonts noto-fonts-cjk noto-fonts-emoji noto-fonts-extra python-gobject librsvg lua libnotify procps-ng python git base-devel
-        bash "$root/scripts/install-zen-arch.sh"
+        "${run[@]}" pacman -Syu --needed "${common[@]}" "$rofi_pkg" shader-slang starship pipewire pipewire-pulse ttf-dejavu noto-fonts noto-fonts-cjk noto-fonts-emoji noto-fonts-extra python-gobject python-cairo librsvg lua libnotify procps-ng python git base-devel
+        if ! bash "$root/scripts/install-zen-arch.sh"; then
+            echo 'Aviso: Zen Browser não foi instalado agora; continuando a verificação do sistema.' >&2
+        fi
         ;;
     *" fedora "*)
         if [[ -e /run/ostree-booted ]]; then
@@ -30,7 +34,7 @@ case "$family" in
         if dnf -q list --available rofi-wayland >/dev/null 2>&1 || rpm -q rofi-wayland >/dev/null 2>&1; then
             rofi_pkg=rofi-wayland
         fi
-        "${run[@]}" dnf install "${common[@]}" "$rofi_pkg" pipewire pipewire-pulseaudio dejavu-sans-mono-fonts google-noto-sans-fonts google-noto-sans-cjk-fonts google-noto-emoji-color-fonts python3-gobject librsvg2 lua libnotify procps-ng python3
+        "${run[@]}" dnf install "${common[@]}" "$rofi_pkg" pipewire pipewire-pulseaudio dejavu-sans-mono-fonts google-noto-sans-fonts google-noto-sans-cjk-fonts google-noto-emoji-color-fonts python3-gobject librsvg2 lua libnotify procps-ng python3 git
         if ! command -v slangc >/dev/null 2>&1; then
             echo 'Aviso: instale shader-slang (slangc) para usar o shader de cursor do Kitty.'
         fi
@@ -52,11 +56,15 @@ echo 'Dependências instaladas. Execute ./install.sh sem sudo e escolha Hyprland
 
 # Define o Fish como shell padrão se ainda não estiver configurado.
 if fish_bin=$(command -v fish) && grep -Fxq "$fish_bin" /etc/shells; then
-    current_shell=$(getent passwd "$USER" | cut -d: -f7 || true)
+    target_user=${USER:-$(id -un)}
+    current_shell=$(getent passwd "$target_user" | cut -d: -f7 || true)
     if [[ $current_shell != "$fish_bin" ]]; then
         echo "Definindo Fish ($fish_bin) como shell padrão..."
-        chsh -s "$fish_bin"
-        echo 'Shell padrão atualizado para Fish (passará a valer no próximo login).'
+        if sudo chsh -s "$fish_bin" "$target_user"; then
+            echo 'Shell padrão atualizado para Fish (passará a valer no próximo login).'
+        else
+            echo "Aviso: não foi possível definir Fish automaticamente; execute 'chsh -s $fish_bin'." >&2
+        fi
     fi
 fi
 

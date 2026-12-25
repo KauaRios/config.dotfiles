@@ -82,8 +82,46 @@ mako() { exit 99; }
     def test_rofi_theme_parses(self):
         if not shutil.which('rofi'):
             self.skipTest('Instale rofi para verificar o tema.')
-        subprocess.run(['rofi', '-dump-theme', '-config', str(ROOT / 'rofi/config.rasi')],
-                       check=True, capture_output=True, timeout=10)
+        with tempfile.TemporaryDirectory() as folder:
+            cfg = Path(folder) / 'config'
+            rofi_dir = cfg / 'rofi'
+            rofi_dir.mkdir(parents=True)
+            for src in (ROOT / 'rofi').iterdir():
+                if src.is_file():
+                    shutil.copy2(src, rofi_dir / src.name)
+            (rofi_dir / 'header-image.rasi').write_text('/* teste */\n')
+            env = {**os.environ, 'HOME': folder, 'XDG_CONFIG_HOME': str(cfg)}
+            subprocess.run(['rofi', '-dump-theme', '-config', str(rofi_dir / 'config.rasi')],
+                           env=env, check=True, capture_output=True, timeout=10)
+
+    def test_starship_config_parses(self):
+        if not shutil.which('starship'):
+            self.skipTest('Instale starship para verificar a configuração.')
+        env = {**os.environ, 'STARSHIP_CONFIG': str(ROOT / 'starship/starship.toml')}
+        result = subprocess.run(['starship', 'print-config'], env=env,
+                                capture_output=True, text=True, timeout=10)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertNotIn('[WARN]', result.stderr)
+
+    def test_kitty_config_parses(self):
+        if not shutil.which('kitty'):
+            self.skipTest('Instale kitty para verificar a configuração.')
+        with tempfile.TemporaryDirectory() as folder:
+            cfg = Path(folder) / 'kitty'
+            cfg.mkdir()
+            shutil.copy2(ROOT / 'kitty/kitty.conf', cfg / 'kitty.conf')
+            shutil.copy2(ROOT / 'kitty/colors.conf', cfg / 'colors.conf')
+            (cfg / 'shader.conf').write_text('cursor_trail 0\n')
+            script = (
+                f'from kitty.config import load_config; '
+                f'opts = load_config({str(cfg / "kitty.conf")!r}); '
+                'assert opts.custom_shaders == (), opts.custom_shaders; '
+                'assert opts.cursor_trail == 0'
+            )
+            subprocess.run(['kitty', '+runpy', script], check=True, capture_output=True, text=True, timeout=10)
+
+    def test_tmux_copy_script_syntax(self):
+        subprocess.run(['sh', '-n', str(ROOT / 'tmux/copy.sh')], check=True, capture_output=True)
 
     def test_bash_syntax(self):
         for script in ROOT.rglob('*.sh'):
@@ -216,6 +254,8 @@ class InstallTests(unittest.TestCase):
         self.assertTrue((self.config / 'lazygit/config.yml').is_symlink())
         self.assertEqual((self.config / 'lazygit/config.yml').resolve(), self.repo / 'lazygit/config.yml')
         self.assertFalse((self.config / 'lazygit').is_symlink())
+        self.assertTrue((self.repo / 'rofi/header-image.rasi').is_file())
+        self.assertTrue((self.repo / 'kitty/shader.conf').is_file())
 
     def test_existing_config_backed_up(self):
         (self.config / 'hypr').mkdir()
@@ -251,6 +291,8 @@ class InstallTests(unittest.TestCase):
         self.assertFalse((self.config / 'hypr').is_symlink())
         self.assertEqual((self.config / 'hypr/old.conf').read_text(), 'keep')
         self.assertEqual(sorted(x.name for x in self.config.iterdir()), ['hypr'])
+        self.assertFalse((self.repo / 'rofi/header-image.rasi').exists())
+        self.assertFalse((self.repo / 'kitty/shader.conf').exists())
 
     def test_dry_run_does_not_create_config(self):
         self.config.rmdir()
@@ -281,7 +323,7 @@ class InstallTests(unittest.TestCase):
         self.assertEqual(list(self.config.iterdir()), [])
 
     def test_extra_arguments_do_not_write(self):
-        for args in (('--dry-run', '--invalid'), ('', '--invalid')):
+        for args in (('--dry-run', '--invalid'), ('', '--invalid'), ('',)):
             with self.subTest(args=args):
                 self.install(*args, ok=False)
                 self.assertEqual(list(self.config.iterdir()), [])
@@ -355,6 +397,8 @@ class InstallCoreTests(unittest.TestCase):
         self.assertTrue((self.config / 'lazygit/config.yml').is_symlink())
         self.assertEqual((self.config / 'lazygit/config.yml').resolve(), self.repo / 'lazygit/config.yml')
         self.assertFalse((self.config / 'lazygit').is_symlink())
+        self.assertFalse((self.repo / 'rofi/header-image.rasi').exists())
+        self.assertTrue((self.repo / 'kitty/shader.conf').is_file())
         self.assertIn(str(self.config / 'wallpapers'), result.stdout)
         self.assertIn('manualmente', result.stdout)
         self.assertIn('config.nvim', result.stdout)
@@ -428,6 +472,52 @@ class InstallCoreTests(unittest.TestCase):
 
         (self.repo / 'wallpapers').rmdir()
         self.install_core('--links-only', ok=False)
+
+    def test_full_core_yes_links_before_extra_and_handles_chsh_failure(self):
+        """Com --yes, cria os links antes de install-extra.sh, propaga confirmações e tolera falha do chsh."""
+        bin_dir = self.base / 'bin'
+        bin_dir.mkdir()
+        log_file = self.base / 'calls.log'
+        (self.repo / 'install-extra.sh').write_text(
+            '#!/usr/bin/env bash\n'
+            'set -euo pipefail\n'
+            'test -L "$XDG_CONFIG_HOME/kitty"\n'
+            'echo "extra:$*" >> "$TEST_LOG"\n'
+        )
+        (self.repo / 'install-extra.sh').chmod(0o755)
+        fake_sudo = bin_dir / 'sudo'
+        fake_sudo.write_text(
+            '#!/usr/bin/env bash\n'
+            'echo "sudo:$*" >> "$TEST_LOG"\n'
+            'if [[ $1 = chsh ]]; then exit 1; fi\n'
+            'exit 0\n'
+        )
+        fake_sudo.chmod(0o755)
+        for cmd in ('pacman', 'dnf', 'fish', 'slangc'):
+            p = bin_dir / cmd
+            p.write_text('#!/bin/sh\nexit 0\n')
+            p.chmod(0o755)
+        (bin_dir / 'grep').write_text('#!/bin/sh\nexit 0\n')
+        (bin_dir / 'grep').chmod(0o755)
+        (bin_dir / 'getent').write_text('#!/bin/sh\necho "user:x:1000:1000::/home/user:/bin/bash"\n')
+        (bin_dir / 'getent').chmod(0o755)
+        if not Path('/etc/os-release').is_file():
+            self.skipTest('/etc/os-release ausente')
+        os_text = Path('/etc/os-release').read_text()
+        if not any(tag in f' {os_text} ' for tag in ('arch', 'endeavouros', 'manjaro', 'garuda', 'fedora')):
+            self.skipTest('Teste de fluxo completo requer /etc/os-release Arch ou Fedora')
+        env = {**self.env, 'PATH': f'{bin_dir}:{os.environ["PATH"]}', 'TEST_LOG': str(log_file)}
+        result = subprocess.run(['bash', str(self.repo / 'install-core.sh'), '--yes'],
+                                env=env, capture_output=True, text=True, timeout=10)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        for folder in CORE_FOLDERS:
+            self.assertTrue((self.config / folder).is_symlink(), folder)
+        self.assertTrue((self.repo / 'kitty/shader.conf').is_file())
+        logged = log_file.read_text()
+        self.assertIn('extra:--yes', logged)
+        self.assertTrue('--noconfirm' in logged or '-y' in logged)
+        self.assertIn('sudo:chsh -s ', logged)
+        self.assertIn('Aviso: não foi possível definir Fish automaticamente', result.stderr)
 
 
 class ScreenshotTests(unittest.TestCase):

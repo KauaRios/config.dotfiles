@@ -17,6 +17,7 @@ GROUPS = {
     'ConfigTests': 'Configurações e sintaxe',
     'InstallTests': 'Links, backups e preservação do KDE',
     'InstallCoreTests': 'Instalação Core (sem Hyprland)',
+    'FastfetchTests': 'Fastfetch e paleta dinâmica',
     'ScreenshotTests': 'Captura de tela e área de transferência',
     'HyprlandSessionTests': 'Sessão Hyprland',
     'HyprlandApiTests': 'API real do Hyprland (configuração isolada)',

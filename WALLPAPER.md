@@ -14,7 +14,7 @@ python3 ~/.config/hypr/scripts/wallpaper.py --image ~/Imagens/exemplo.jpg
 
 ## Fluxo e arquivos
 
-`hypr/lua/keybinds.lua` chama `hypr/scripts/wallpaper.py`. O script consulta o Rofi, executa Matugen em modo escuro e valida as cores antes de alterar o wallpaper. Matugen usa `--dry-run`: o Python controla a aplicação dos arquivos, sem hooks pessoais do Matugen.
+`hypr/lua/keybinds.lua` abre `hypr/scripts/hub.py` em `Super+W` (cujos submódulos **Wallpaper** e **Cor de destaque** chamam `hypr/scripts/wallpaper.py`). O script consulta o Rofi, executa Matugen em modo escuro e valida as cores antes de alterar o wallpaper. Matugen usa `--dry-run`: o Python controla a aplicação dos arquivos, sem hooks pessoais do Matugen.
 
 Os modelos estão em `hypr/scripts/theme-templates/`:
 
@@ -22,6 +22,11 @@ Os modelos estão em `hypr/scripts/theme-templates/`:
 - `rofi.rasi` gera `rofi/colors.rasi`, importado pelo tema existente.
 - `mako.conf` gera `mako/config`. Faça personalizações persistentes no template, pois a próxima escolha sobrescreve esse arquivo.
 - `hypr.lua` gera `hypr/lua/colors.lua`, carregado após as opções de aparência para atualizar bordas.
+- `fastfetch.jsonc` gera `fastfetch/config.jsonc`, sincronizando a máscara textual Ronin.
+- `kitty-colors.conf` gera `kitty/colors.conf`.
+- `kitty-cursor-trail.pipeline`, `kitty-cursor-lightning.pipeline` e `kitty-cursor-beam.pipeline` geram os pipelines de rastro/raio/feixe em `kitty/shaders/`.
+- `starship.toml` gera `starship.toml`, sincronizando a paleta do prompt.
+- `tmux-colors.conf` gera `tmux/colors.conf`.
 
 A imagem só é substituída após o novo swaybg permanecer em execução por 0,4 segundo. Isso detecta encerramento imediato, mas não comprova renderização. As instâncias anteriores de swaybg do mesmo usuário são encerradas. A troca pode afetar outra sessão gráfica simultânea desse usuário.
 

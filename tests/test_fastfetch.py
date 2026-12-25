@@ -29,11 +29,16 @@ class FastfetchTests(unittest.TestCase):
                     ansi = ';'.join(str(int(primary[i:i+2], 16)) for i in (1, 3, 5))
                     self.assertIn('38;2;' + ansi, text)
                     self.assertNotIn('@primary', text)
+                ronin_dst = Path(folder, 'fastfetch/assets/ronin.txt')
+                ronin_dst.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(Path(__file__).resolve().parents[1] / 'fastfetch/assets/ronin.txt', ronin_dst)
                 if shutil.which('fastfetch'):
-                    result = subprocess.run(['fastfetch', '--config', str(path), '--logo', 'none',
-                                             '--pipe', 'true'], capture_output=True, text=True, timeout=20,
-                                             env={**os.environ, 'GSETTINGS_BACKEND': 'memory'})
+                    result = subprocess.run(['fastfetch', '--config', str(path), '--pipe', 'true'],
+                                            capture_output=True, text=True, timeout=20,
+                                            env={**os.environ, 'XDG_CONFIG_HOME': folder,
+                                                 'GSETTINGS_BACKEND': 'memory'})
                     self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertIn('⣴⡞⠋', result.stdout)
                     self.assertIn('SYSTEM', result.stdout)
                     self.assertIn('SOFTWARE', result.stdout)
                     self.assertIn('HARDWARE', result.stdout)

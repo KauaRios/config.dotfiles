@@ -28,9 +28,10 @@ local atalhos = {
     { tecla = "SUPER + L",             acao = "Reiniciar Waybar" },
     { tecla = "SUPER + W",             acao = "Central de Aparência (Wallpaper, Cor, Waybar, Shader)" },
     { tecla = "SUPER + I",             acao = "Captura de Tela (Clipboard)" },
+    { tecla = "SUPER + Escape",        acao = "Bloquear Sessão (hyprlock)" },
 
     -- Foco e Navegação
-    { tecla = "SUPER + Setas",         acao = "Mudar Foco (Esq/Dir/Cima/Baixo)" },
+    { tecla = "SUPER + SPACE",         acao = "Alternar Foco Entre Janelas" },
     { tecla = "SUPER + 1..0",          acao = "Ir para Workspace 1 ao 10" },
     { tecla = "SUPER + SHIFT + 1..0",  acao = "Mover Janela p/ Workspace 1 ao 10" },
 
