@@ -1,4 +1,4 @@
-hl.env("XCURSOR_THEME", "Matugen-Cursor")
+hl.env("XCURSOR_THEME", "Adwaita")
 hl.env("XCURSOR_SIZE", "24")
 hl.env("GTK_THEME", "Adwaita:dark")
 hl.env("QT_QPA_PLATFORMTHEME", "qt6ct")

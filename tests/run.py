@@ -17,6 +17,7 @@ GROUPS = {
     'ConfigTests': 'Configurações e sintaxe',
     'InstallTests': 'Links, backups e preservação do KDE',
     'InstallCoreTests': 'Instalação Core (sem Hyprland)',
+    'I3Tests': 'Perfil i3wm (X11 + Core)',
     'FastfetchTests': 'Fastfetch e paleta dinâmica',
     'ScreenshotTests': 'Captura de tela e área de transferência',
     'HyprlandSessionTests': 'Sessão Hyprland',

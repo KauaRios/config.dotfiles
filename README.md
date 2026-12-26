@@ -72,6 +72,21 @@ O `install-core.sh` avisa previamente e executa tudo em sequência:
 3. Executa `install-extra.sh` para instalar suas ferramentas de dev e apps pessoais (`neovim`, `clang`, `gdb`, `ripgrep`, `fd`, `gh`, `podman`, LSPs, `otf-monaspace`, `lazygit`, `obsidian`, `bitwarden`, etc.) e define o Fish como shell padrão.
 4. Quando `wallpapers/` está presente, sinaliza o caminho `~/.config/wallpapers` para aplicação manual nas configurações do sistema (ex.: Configurações do GNOME).
 
+### Perfil i3wm (X11 + Core, sem Hyprland)
+
+Para instalar o **i3wm** minimalista com o seu Core completo (`kitty` + shaders GPU, `fish`, `starship`, `tmux`, `fastfetch`, `lazygit`), print via `maim` + `xclip` (`Super+i`), sensibilidade do mouse, 2 monitores `1080p@144 Hz` e cursor unificado **`Adwaita`** (X11 + GTK/Zen Browser) — **sem baixar Hyprland, Waybar, Rofi, ícones ou utilitários exclusivos de Wayland**:
+
+```bash
+git clone -b dev --filter=blob:none --sparse https://github.com/KauaRios/config.dotfiles.git ~/config.dotfiles
+cd ~/config.dotfiles
+git sparse-checkout set i3 kitty fastfetch tmux starship fish lazygit scripts
+./i3/install-deps.sh && ./install-extra.sh && ./i3/install.sh
+```
+
+- **`i3/install-deps.sh`:** instala apenas as dependências do i3/X11 (`i3-wm`, `i3status`, `dmenu`, `xorg-server`, `xorg-xrandr`, `xorg-xinput`, `xorg-setxkbmap`, `dex`, `arandr`, `maim`, `xclip`, `network-manager-applet`, áudio/brilho/mídia e portal GTK) + pacotes do Core de terminal e define o Fish como shell padrão.
+- **`i3/install.sh`:** cria symlinks seguros de `~/.config/i3/config` e `~/.config/i3/scripts`, padroniza o cursor **`Adwaita`** em `~/.icons/default/index.theme`, GTK3 e `gsettings` (mantendo o mesmo cursor no desktop, Kitty e Zen Browser) e chama `./install-core.sh --links-only` (suporta `--dry-run`).
+- *(Opcional no Arch)*: para instalar o Zen Browser, rode `./scripts/install-zen-arch.sh`.
+
 ### Outras distribuições Linux (Debian, Ubuntu)
 
 Os instaladores automáticos de pacotes (`install-deps.sh`, `install-extra.sh` e o modo completo do `install-core.sh`) oferecem suporte oficial apenas para **família Arch** e **Fedora tradicional**.
@@ -105,6 +120,7 @@ cd ~/config.dotfiles
 
 ### O que cada script faz
 
+- **`i3/install-deps.sh` e `i3/install.sh`:** instaladores dedicados do perfil **i3wm (X11 + Core)**, reaproveitando `kitty`, `fish`, `starship`, `tmux`, `fastfetch`, `lazygit` e `install-extra.sh` sem puxar dependências de Hyprland/Wayland e unificando o cursor `Adwaita`.
 - **`install-core.sh`:** instalador único do modo **Core** (sem Hyprland) que combina dependências essenciais (Arch/Fedora, incluindo `wl-clipboard`), `install-extra.sh` e symlinks de `kitty`, `fastfetch`, `tmux`, `starship.toml`, `fish/config.fish`, `lazygit/config.yml` e `wallpapers` (opcional, linkado se existir no clone) — aceita `--links-only`, `--dry-run` e `--yes`.
 
 - **`install-deps.sh`:** instala apenas as dependências do ambiente gráfico e temas (Hyprland, Waybar, Rofi, Kitty + `shader-slang`, Fish, Starship, Matugen, Cava, Fastfetch, Python 3 + PyGObject/`python-cairo`/`librsvg`, fontes DejaVu/Noto e utilitários Wayland) e define o Fish como shell padrão.
@@ -144,18 +160,17 @@ Pressione **`Super+H`** a qualquer momento para abrir o cheatsheet interativo no
 ### Tema dinâmico, Wallpaper e Waybar
 
 - **`hypr/scripts/hub.py`** centraliza no atalho **`Super+W`** os submódulos de aparência no Rofi (`rofi/hub.rasi`), integrando **Wallpaper**, **Cor de destaque**, **Modelo da Waybar** e **Shader do Kitty** (`hypr/scripts/shader.py`).
-- **`hypr/scripts/wallpaper.py`** gera a paleta escura via Matugen e atualiza atomicamente Hyprland, Waybar, Rofi (`launcher.rasi` + cabeçalho com o wallpaper atual), Mako, Fastfetch, Kitty (cores + shaders GPU), Starship, `tmux` e o cursor `Matugen-Cursor`. A última escolha fica em `~/.local/state/dotfiles-wallpaper/selection.json` e é restaurada no login (`--restore`). Detalhes em [WALLPAPER.md](WALLPAPER.md).
+- **`hypr/scripts/wallpaper.py`** gera a paleta escura via Matugen e atualiza atomicamente Hyprland, Waybar, Rofi (`launcher.rasi` + cabeçalho com o wallpaper atual), Mako, Fastfetch, Kitty (cores + shaders GPU), Starship e `tmux` (e opcionalmente o cursor `Matugen-Cursor` se `DYNAMIC_CURSOR = True`). A última escolha fica em `~/.local/state/dotfiles-wallpaper/selection.json` e é restaurada no login (`--restore`). Detalhes em [WALLPAPER.md](WALLPAPER.md).
 - **`hypr/scripts/waybar.py`** alterna entre os **17 modelos** em `hypr/scripts/waybar-templetes/` preservando `colors.css` e mantendo o backup original em `~/.local/state/dotfiles-waybar/original`.
 - **`hypr/scripts/shader.py`** e a função `shader` em `fish/config.fish` alternam entre `raio`, `beam`, `blur`, `cometa` e `off` gravando em `kitty/shader.conf` e recarregando o Kitty com `SIGUSR1`.
 
-### Cursor dinâmico (`Matugen-Cursor`)
+### Cursor (`Adwaita` padrão + `Matugen-Cursor` opcional)
 
-O cursor principal da sessão Hyprland (`Matugen-Cursor`, 24 px) é gerado localmente em Python puro + SVG por `hypr/scripts/cursor.py`, acompanhando automaticamente a cor de destaque do wallpaper via Matugen (`Super+W`).
+O cursor padrão da sessão Hyprland é **`Adwaita`** (24 px, padrão nativo do sistema). O gerador dinâmico **`Matugen-Cursor`** (`hypr/scripts/cursor.py`, em Python puro + SVG) continua disponível como opção — basta definir `DYNAMIC_CURSOR = True` em `hypr/scripts/wallpaper.py` e trocar `Adwaita` por `Matugen-Cursor` em `hypr/lua/variables.lua` e `hypr/lua/autostart.lua` se quiser reativá-lo.
 
 - **Zero arquivos binários de terceiros:** todos os 22 cursores (nos tamanhos 24, 32 e 48 px, incluindo animações de carregamento de 16 frames e aliases X11/Wayland) são desenhados por curvas SVG no próprio script, renderizados localmente via `librsvg`/`pycairo` e empacotados no formato binário `Xcur` usando `struct` da biblioteca padrão do Python.
-- **Fora do Git:** o tema gerado é salvo de forma atômica em `${XDG_DATA_HOME:-~/.local/share}/icons/Matugen-Cursor`, evitando sujar o `git status` das dotfiles a cada troca de wallpaper.
-- **Recarregamento imediato:** ao trocar o wallpaper ou a cor de destaque, `wallpaper.py` regenera o tema e força a limpeza do cache de cursor no Hyprland (`hyprctl setcursor`) e no GTK (`gsettings`).
-- **Alternativas estáticas preservadas:** os temas `Win7Bulid-cursors` e `Kitty` continuam disponíveis em `icons/`. Para gerar o cursor manualmente:
+- **Fora do Git:** quando gerado, o tema é salvo de forma atômica em `${XDG_DATA_HOME:-~/.local/share}/icons/Matugen-Cursor`, evitando sujar o `git status` das dotfiles.
+- **Alternativas estáticas preservadas:** os temas `Win7Bulid-cursors` e `Kitty` continuam disponíveis em `icons/`. Para gerar o `Matugen-Cursor` manualmente:
 
 ```bash
 python3 ~/.config/hypr/scripts/cursor.py
