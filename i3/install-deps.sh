@@ -61,7 +61,7 @@ case "$family" in
             ttf-dejavu noto-fonts noto-fonts-cjk noto-fonts-emoji noto-fonts-extra
             python git base-devel
             # i3wm + X11 essenciais
-            i3-wm i3status dmenu xorg-server xorg-xrandr xorg-xinput xorg-setxkbmap
+            i3-wm i3status dmenu xorg-server xorg-xrandr xorg-xinput xorg-setxkbmap xorg-xset
             dex arandr feh maim xclip network-manager-applet
             # Áudio, brilho, mídia e portal GTK
             pipewire pipewire-pulse wireplumber pavucontrol
@@ -85,9 +85,9 @@ case "$family" in
             kitty fastfetch fish tmux procps-ng
             dejavu-sans-mono-fonts google-noto-sans-fonts google-noto-sans-cjk-fonts google-noto-emoji-color-fonts
             python3 git
-            i3 i3status dmenu xrandr xinput setxkbmap
-            dex-autostart arandr feh maim xclip network-manager-applet
-            pipewire pipewire-pulseaudio wireplumber pavucontrol
+            xorg-x11-server-Xorg i3 i3status dmenu xrandr xinput setxkbmap xset
+            dex-autostart arandr feh maim xclip network-manager-applet nm-connection-editor
+            pipewire pipewire-pulseaudio wireplumber pulseaudio-utils pavucontrol
             brightnessctl playerctl xdg-desktop-portal-gtk gsettings-desktop-schemas
         )
         dnf_flags=()

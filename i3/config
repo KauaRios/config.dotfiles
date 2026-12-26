@@ -54,6 +54,10 @@ bindsym $mod+b exec --no-startup-id zen-browser
 # Tela cheia global (cobre os 2 monitores).
 bindsym $mod+Shift+f fullscreen toggle global
 
+#Config para não suspender o sistema
+exec_always --no-startup-id xset s off -dpms
+
+
 # Fechar janela focada.
 bindsym $mod+Shift+q kill
 

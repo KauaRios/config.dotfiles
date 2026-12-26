@@ -1,8 +1,8 @@
 startgroup
     animation_start cursor-trail-move
     animation_stop cursor-trail-stop
-    var float4 CORE_COLOR = float4(1.0000, 0.9255, 0.5608, 1.0)
-    var float4 TRAIL_COLOR = float4(1.0000, 0.8667, 0.2000, 1.0)
-    var float4 GLOW_COLOR = float4(0.8510, 0.7294, 0.1373, 1.0)
+    var float4 CORE_COLOR = float4(0.7765, 0.8392, 0.8902, 1.0)
+    var float4 TRAIL_COLOR = float4(0.5412, 0.6510, 0.7490, 1.0)
+    var float4 GLOW_COLOR = float4(0.4706, 0.5255, 0.5804, 1.0)
     shaders cursor-beam
 endgroup
