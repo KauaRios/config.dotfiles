@@ -17,6 +17,7 @@ DATA = Path(os.environ.get('XDG_DATA_HOME') or Path.home() / '.local/share')
 STATE = Path(os.environ.get('XDG_STATE_HOME') or Path.home() / '.local/state') / 'dotfiles-wallpaper'
 CURSOR_THEME = 'Matugen-Cursor'
 CURSOR_SIZE = 24
+DYNAMIC_CURSOR = False
 DEFAULT = 'anime-girl-white-hair-background-hd-wallpaper-uhdpaper.com-763@5@t.jpg'
 FALLBACK_COLOR = '#cbd5e1'
 
@@ -289,7 +290,7 @@ def reload_services():
         result = sp.run(command, capture_output=True, text=True)
         if result.returncode:
             print('Recarregamento pendente:', ' '.join(command), result.stderr.strip())
-    if (DATA / 'icons' / CURSOR_THEME / 'index.theme').is_file():
+    if DYNAMIC_CURSOR and (DATA / 'icons' / CURSOR_THEME / 'index.theme').is_file():
         if shutil.which('hyprctl'):
             # Alternar temporariamente limpa o cache em memória quando o nome do tema é o mesmo.
             sp.run(['hyprctl', 'setcursor', 'Adwaita', str(CURSOR_SIZE)], capture_output=True, text=True)
@@ -320,7 +321,8 @@ def apply_palette(image, colors):
         raise ValueError('Imagem não encontrada: ' + str(image))
     if colors:
         apply_colors(colors)
-        update_cursor(colors)
+        if DYNAMIC_CURSOR:
+            update_cursor(colors)
     atomic(STATE / 'selection.json', json.dumps({'image': str(image), 'colors': colors}))
     reload_services()
 
@@ -344,7 +346,8 @@ def apply(image, colors):
             pass
     if colors:
         apply_colors(colors)
-        update_cursor(colors)
+        if DYNAMIC_CURSOR:
+            update_cursor(colors)
     update_rofi_wallpaper(image)
     atomic(STATE / 'selection.json', json.dumps({'image': str(image), 'colors': colors}))
     reload_services()
@@ -406,7 +409,7 @@ def main():
         if args.restore:
             image, data = current_image()
             saved_colors = data.get('colors')
-            if not saved_colors and not (DATA / 'icons' / CURSOR_THEME / 'index.theme').is_file():
+            if DYNAMIC_CURSOR and not saved_colors and not (DATA / 'icons' / CURSOR_THEME / 'index.theme').is_file():
                 update_cursor(None)
             apply(image, saved_colors)
         elif args.pick_color:

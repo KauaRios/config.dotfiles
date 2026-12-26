@@ -31,7 +31,7 @@ class I3Tests(unittest.TestCase):
 
     def test_i3_deps_excludes_hyprland_and_wayland_only_tools(self):
         deps_text = (I3_DIR / 'install-deps.sh').read_text(encoding='utf-8')
-        for required in ('i3-wm', 'i3status', 'dmenu', 'xorg-xinput', 'maim', 'xclip', 'arandr', 'network-manager-applet', 'kitty', 'fish', 'tmux'):
+        for required in ('i3-wm', 'i3status', 'dmenu', 'xorg-xinput', 'feh', 'maim', 'xclip', 'arandr', 'network-manager-applet', 'kitty', 'fish', 'tmux'):
             self.assertIn(required, deps_text)
         # Garante que nenhuma dependência exclusiva do Hyprland/Wayland foi puxada nas listas de pacotes.
         code_lines = '\n'.join(

@@ -21,9 +21,10 @@ exec_always --no-startup-id sh -c 'command -v gsettings >/dev/null 2>&1 && gsett
 # Ícone de Wi-Fi na bandeja da i3bar (NetworkManager).
 exec --no-startup-id nm-applet
 
-# Teclado US internacional (acentos) e layout dos 2 monitores (eDP esquerda, HDMI direita).
+# Teclado US internacional (acentos), monitores (eDP esquerda, HDMI direita) e último wallpaper do feh.
 exec_always --no-startup-id setxkbmap -layout us -variant intl
 exec_always --no-startup-id bash "${XDG_CONFIG_HOME:-$HOME/.config}/i3/scripts/monitores.sh"
+exec_always --no-startup-id sh -c '[ -f "$HOME/.fehbg" ] && sh "$HOME/.fehbg"'
 
 # Controle de volume (PulseAudio / PipeWire).
 set $refresh_i3status killall -SIGUSR1 i3status
@@ -147,6 +148,10 @@ bindsym $mod+Shift+0 move container to workspace number $ws10
 bindsym $mod+Shift+c reload
 bindsym $mod+Shift+r restart
 bindsym $mod+Shift+e exec "i3-nagbar -t warning -m 'You pressed the exit shortcut. Do you really want to exit i3? This will end your X session.' -B 'Yes, exit i3' 'i3-msg exit'"
+
+
+#wallpaper
+exec_always --no-startup-id sh ~/.fehbg
 
 # Modo redimensionar.
 mode "resize" {

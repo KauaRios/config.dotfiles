@@ -331,7 +331,7 @@ class WallpaperTests(unittest.TestCase):
                 w.main()
                 pal.assert_called_once_with(image, source_index=1)
                 apply_c.assert_called_once_with(new_colors)
-                update_cur.assert_called_once_with(new_colors)
+                update_cur.assert_not_called()
                 reload_s.assert_called_once()
                 spawn.assert_not_called()
                 self.assertEqual(json.loads((state / 'selection.json').read_text())['colors'], new_colors)

@@ -62,7 +62,7 @@ case "$family" in
             python git base-devel
             # i3wm + X11 essenciais
             i3-wm i3status dmenu xorg-server xorg-xrandr xorg-xinput xorg-setxkbmap
-            dex arandr maim xclip network-manager-applet
+            dex arandr feh maim xclip network-manager-applet
             # Áudio, brilho, mídia e portal GTK
             pipewire pipewire-pulse wireplumber pavucontrol
             brightnessctl playerctl xdg-desktop-portal-gtk gsettings-desktop-schemas
@@ -86,7 +86,7 @@ case "$family" in
             dejavu-sans-mono-fonts google-noto-sans-fonts google-noto-sans-cjk-fonts google-noto-emoji-color-fonts
             python3 git
             i3 i3status dmenu xrandr xinput setxkbmap
-            dex-autostart arandr maim xclip network-manager-applet
+            dex-autostart arandr feh maim xclip network-manager-applet
             pipewire pipewire-pulseaudio wireplumber pavucontrol
             brightnessctl playerctl xdg-desktop-portal-gtk gsettings-desktop-schemas
         )

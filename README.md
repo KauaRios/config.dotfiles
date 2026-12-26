@@ -83,7 +83,7 @@ git sparse-checkout set i3 kitty fastfetch tmux starship fish lazygit scripts
 ./i3/install-deps.sh && ./install-extra.sh && ./i3/install.sh
 ```
 
-- **`i3/install-deps.sh`:** instala apenas as dependências do i3/X11 (`i3-wm`, `i3status`, `dmenu`, `xorg-server`, `xorg-xrandr`, `xorg-xinput`, `xorg-setxkbmap`, `dex`, `arandr`, `maim`, `xclip`, `network-manager-applet`, áudio/brilho/mídia e portal GTK) + pacotes do Core de terminal e define o Fish como shell padrão.
+- **`i3/install-deps.sh`:** instala apenas as dependências do i3/X11 (`i3-wm`, `i3status`, `dmenu`, `xorg-server`, `xorg-xrandr`, `xorg-xinput`, `xorg-setxkbmap`, `dex`, `arandr`, `feh`, `maim`, `xclip`, `network-manager-applet`, áudio/brilho/mídia e portal GTK) + pacotes do Core de terminal e define o Fish como shell padrão.
 - **`i3/install.sh`:** cria symlinks seguros de `~/.config/i3/config` e `~/.config/i3/scripts`, padroniza o cursor **`Adwaita`** em `~/.icons/default/index.theme`, GTK3 e `gsettings` (mantendo o mesmo cursor no desktop, Kitty e Zen Browser) e chama `./install-core.sh --links-only` (suporta `--dry-run`).
 - *(Opcional no Arch)*: para instalar o Zen Browser, rode `./scripts/install-zen-arch.sh`.
 
