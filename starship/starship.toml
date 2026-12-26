@@ -40,53 +40,18 @@ $line_break$character"""
 palette = 'wallpaper'
 
 [palettes.wallpaper]
-color_fg0 = '#e5e1e9'
-color_fg_dark = '#141318'
-color_accent = '#cebdfe'
-color_secondary = '#cbc3dc'
-color_muted = '#938f99'
-color_dir = '#433b5c'
-color_git = '#3c354a'
-color_lang = '#2a2636'
-color_env = '#242229'
-color_time = '#141318'
-color_err = '#f38ba8'
-color_warn = '#f9e2af'
-
-[os]
-disabled = false
-style = "bg:color_accent fg:color_fg_dark bold"
-
-[os.symbols]
-Windows = "󰍲 "
-Ubuntu = "󰕈 "
-SUSE = " "
-Raspbian = "󰐿 "
-Mint = "󰣭 "
-Macos = "󰀵 "
-Manjaro = " "
-Linux = "󰌽 "
-Gentoo = "󰣨 "
-Fedora = "󰣛 "
-Alpine = " "
-Amazon = " "
-Android = " "
-AOSC = " "
-Arch = "󰣇 "
-Artix = "󰣇 "
-EndeavourOS = " "
-CentOS = " "
-Debian = "󰣚 "
-Redhat = "󱄛 "
-RedHatEnterprise = "󱄛 "
-Pop = " "
-
-[username]
-show_always = true
-style_user = "bg:color_accent fg:color_fg_dark bold"
-style_root = "bg:color_err fg:color_fg_dark bold"
-format = '[$user ]($style)'
-
+color_fg0 = '#e4e4ef'
+color_fg_dark = '#101014'
+color_accent = '#ffdd33'
+color_secondary = '#f4e082'
+color_muted = '#a9a079'
+color_dir = '#453d1b'
+color_git = '#363119'
+color_lang = '#282417'
+color_env = '#1e1c16'
+color_time = '#101014'
+color_err = '#f43841'
+color_warn = '#ffdd33'
 [directory]
 style = "fg:color_fg0 bg:color_dir bold"
 format = "[ $path ]($style)"
